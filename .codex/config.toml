@@ -1,0 +1,13 @@
+# Mesmas conexões MCP do .mcp.json (Claude Code), para o Codex.
+# O Codex só lê este arquivo se o projeto estiver como confiável (trusted).
+[mcp_servers.notion]
+url = "https://mcp.notion.com/mcp"
+
+[mcp_servers.figma]
+url = "https://mcp.figma.com/mcp"
+
+[mcp_servers.canva]
+url = "https://mcp.canva.com/mcp"
+
+[mcp_servers.context7]
+url = "https://mcp.context7.com/mcp"
