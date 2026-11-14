@@ -1,0 +1,53 @@
+# Claude Code no GitHub: responde quando alguém escreve @claude num issue, PR ou revisão.
+# Com isso o Codex (chatgpt-codex-connector[bot]) também consegue acionar o Claude, e o
+# Claude aciona o Codex com @codex: o GitHub vira o canal direto entre os dois agentes.
+#
+# Antes de usar, cadastre UM destes segredos em Settings → Secrets and variables → Actions:
+#   CLAUDE_CODE_OAUTH_TOKEN  (assinatura do Claude; gere com `claude setup-token` no computador)
+#   ANTHROPIC_API_KEY        (chave da API em console.anthropic.com; cobra por uso)
+name: Claude
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+  pull_request_review:
+    types: [submitted]
+  issues:
+    types: [opened, assigned]
+
+# Uma execução por vez em cada issue/PR, para dois acionamentos seguidos não rodarem juntos.
+concurrency:
+  group: claude-${{ github.event.issue.number || github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  claude:
+    if: |
+      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
+      (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
+      (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||
+      (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+      actions: read
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          fetch-depth: 1
+
+      - uses: anthropics/claude-code-action@f3b070c88125d33dbae5653df5f143101d4ea9dc # v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Só o bot do Codex pode acionar, além de quem tem acesso de escrita ao repositório.
+          allowed_bots: "chatgpt-codex-connector[bot]"
+          claude_args: |
+            --max-turns 30
+            --append-system-prompt "Você está rodando no GitHub Actions, acionado por uma menção @claude. Leia o AGENTS.md antes de agir e siga as regras dele. Trava contra loop entre agentes: só escreva @codex na sua resposta se o comentário que te acionou foi escrito por guiespindolacosta-afk e pediu explicitamente para envolver o Codex. Se quem te acionou foi um bot, responda sem mencionar @codex nem @claude. Responda em português do Brasil."
