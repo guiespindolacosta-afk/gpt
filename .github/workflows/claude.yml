@@ -2,7 +2,8 @@
 # Com isso o Codex (chatgpt-codex-connector[bot]) também consegue acionar o Claude, e o
 # Claude aciona o Codex com @codex: o GitHub vira o canal direto entre os dois agentes.
 #
-# Antes de usar, cadastre UM destes segredos em Settings → Secrets and variables → Actions:
+# Para ligar: (1) cadastre UM destes segredos e (2) crie a variável CLAUDE_ENABLED com o valor true,
+# ambos em Settings → Secrets and variables → Actions (segredos na aba Secrets, variável na aba Variables):
 #   CLAUDE_CODE_OAUTH_TOKEN  (assinatura do Claude; gere com `claude setup-token` no computador)
 #   ANTHROPIC_API_KEY        (chave da API em console.anthropic.com; cobra por uso)
 name: Claude
@@ -24,11 +25,15 @@ concurrency:
 
 jobs:
   claude:
+    # Fica desligado até existir a variável de repositório CLAUDE_ENABLED=true.
+    # Assim, sem credencial cadastrada, uma menção @claude não gera comentário de erro.
     if: |
-      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
-      (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
-      (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||
-      (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')))
+      vars.CLAUDE_ENABLED == 'true' && (
+        (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
+        (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
+        (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||
+        (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')))
+      )
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
