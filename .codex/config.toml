@@ -9,7 +9,8 @@ url = "https://mcp.figma.com/mcp"
 [mcp_servers.canva]
 url = "https://mcp.canva.com/mcp"
 
-# Chave opcional na variável de ambiente CONTEXT7_API_KEY; sem ela, o acesso é anônimo (cota menor).
+# Chave opcional na variável de ambiente CONTEXT7_API_KEY. Sem ela, o Codex pode conectar sem
+# autenticação (cota anônima) ou falhar ao iniciar este servidor, conforme a versão.
 [mcp_servers.context7]
 url = "https://mcp.context7.com/mcp"
 bearer_token_env_var = "CONTEXT7_API_KEY"

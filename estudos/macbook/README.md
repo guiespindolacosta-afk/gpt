@@ -66,7 +66,7 @@ Escolha "Sign in with ChatGPT". Confira com `codex login status` (sai com códig
 
 ## 3. Credenciais no Keychain
 
-Dois servidores usam chave em variável de ambiente: `github` (`GITHUB_PAT`) e `context7` (`CONTEXT7_API_KEY`, opcional). Guarde os valores no Keychain do macOS e carregue-os no shell; assim eles não ficam em arquivo de texto nem no repositório.
+Dois servidores usam chave em variável de ambiente: `github` (`GITHUB_PAT`) e `context7` (`CONTEXT7_API_KEY`, opcional). Guarde os valores no Keychain do macOS e entregue-os só ao processo que precisa deles; assim eles não ficam em arquivo de texto, no repositório nem no ambiente de todo terminal.
 
 1. Crie as chaves:
    - GitHub: token fine-grained em github.com → Settings → Developer settings → Personal access tokens, com acesso só ao repositório `gpt` e o mínimo de permissões. Para só leitura, basta "Contents", "Issues" e "Pull requests" como Read-only.
@@ -81,29 +81,35 @@ security add-generic-password -a "$USER" -s gpt-GITHUB_PAT -w
 security add-generic-password -a "$USER" -s gpt-CONTEXT7_API_KEY -w
 ```
 
-3. Carregue no shell. Acrescente estas linhas ao `~/.zprofile`:
+3. Crie atalhos que leem o Keychain só na hora de abrir o agente. Acrescente ao `~/.zshrc` (são funções; nenhuma chave fica exportada no terminal):
 
 ```bash
-export GITHUB_PAT="$(security find-generic-password -a "$USER" -s gpt-GITHUB_PAT -w 2>/dev/null)"
-export CONTEXT7_API_KEY="$(security find-generic-password -a "$USER" -s gpt-CONTEXT7_API_KEY -w 2>/dev/null)"
+gpt_chave() { security find-generic-password -a "$USER" -s "gpt-$1" -w 2>/dev/null; }
+claude-gpt() { GITHUB_PAT="$(gpt_chave GITHUB_PAT)" CONTEXT7_API_KEY="$(gpt_chave CONTEXT7_API_KEY)" claude "$@"; }
+codex-gpt() { GITHUB_PAT="$(gpt_chave GITHUB_PAT)" CONTEXT7_API_KEY="$(gpt_chave CONTEXT7_API_KEY)" codex "$@"; }
 ```
 
-4. Abra um terminal novo e confira sem mostrar os valores:
+Daqui em diante, use `claude-gpt` e `codex-gpt` no lugar de `claude` e `codex` quando precisar do GitHub ou do Context7. As chaves existem só nesse processo e nos que ele abre (servidores MCP, comandos do agente e um Codex chamado pelo `/codex`). No terminal comum, elas continuam vazias.
+
+4. Abra um terminal novo e confira, sem mostrar os valores:
 
 ```bash
-[ -n "$GITHUB_PAT" ] && echo "GITHUB_PAT ok"; [ -n "$CONTEXT7_API_KEY" ] && echo "CONTEXT7_API_KEY ok"
+[ -n "$(gpt_chave GITHUB_PAT)" ] && echo "GITHUB_PAT no Keychain"; [ -n "$(gpt_chave CONTEXT7_API_KEY)" ] && echo "CONTEXT7_API_KEY no Keychain"; [ -z "$GITHUB_PAT" ] && echo "terminal comum sem a chave"
 ```
+
+Na primeira leitura, o macOS pode perguntar se o `security` pode acessar o item. Escolha "Permitir", não "Sempre permitir", se quiser confirmar a cada uso.
 
 Cuidados:
 - Nunca cole tokens no chat, em commits, em `.mcp.json` ou em `.codex/config.toml`. Os arquivos do projeto só citam o nome da variável.
-- As variáveis valem para o Claude Code e o Codex abertos pelo terminal. Apps abertos pelo Dock não leem o `~/.zprofile`.
+- Os atalhos valem para o Claude Code e o Codex abertos pelo terminal. Apps abertos pelo Dock não recebem as chaves.
+- Não acrescente `export GITHUB_PAT=...` ao `~/.zprofile` ou ao `~/.zshrc`: isso entregaria a chave a todo processo aberto pelo terminal.
 - Para trocar uma chave, apague a antiga com `security delete-generic-password -a "$USER" -s gpt-GITHUB_PAT` e grave a nova.
 
 ### Quando a variável está ausente
 
 | Servidor | Claude Code | Codex |
 | --- | --- | --- |
-| `context7` | Envia `Authorization: Bearer ` vazio (sintaxe `${CONTEXT7_API_KEY:-}`), em vez do texto `${CONTEXT7_API_KEY}`, que o servidor recusaria como "Invalid API key". Sem chave, valem os limites do uso anônimo, que o servidor pode mudar; quando a cota acaba, a resposta é "Monthly quota exceeded". | Conecta sem autenticação, com os limites do uso anônimo. |
+| `context7` | Envia `Authorization: Bearer ` vazio (sintaxe `${CONTEXT7_API_KEY:-}`), em vez do texto `${CONTEXT7_API_KEY}`, que o servidor recusaria como "Invalid API key". Sem chave, valem os limites do uso anônimo, que o servidor pode mudar; quando a cota acaba, a resposta é "Monthly quota exceeded". | A documentação do Codex diz que, sem credencial, ele pode conectar sem autenticação, mas isso não é garantido: conforme a versão do Codex ou do servidor, o `context7` pode falhar ao iniciar. Se falhar, defina a chave ou desligue o servidor nessa execução com `-c mcp_servers.context7.enabled=false`. |
 | `github` | Avisa em `claude mcp list` e em `/mcp`, citando a variável, e manda o texto `${GITHUB_PAT}` sem expandir. O GitHub recusa (401) e o servidor fica sem ferramentas. | Conecta sem token, e o GitHub recusa. |
 
 Os outros quatro servidores (Notion, Figma, Canva e openaiDeveloperDocs) não usam variável.
@@ -123,16 +129,16 @@ Os dois clientes leem a configuração do projeto: `.mcp.json` (Claude Code) e `
 
 ### Claude Code
 
-1. Entre no repositório e abra o Claude Code: `cd ~/code/gpt && claude`.
+1. Entre no repositório e abra o Claude Code com as chaves: `cd ~/code/gpt && claude-gpt`.
 2. Aceite a confiança na pasta e aprove os servidores do projeto quando o Claude perguntar. Se recusou por engano, rode `claude mcp reset-project-choices` e abra de novo.
 3. Rode `/mcp`. Para `notion`, `figma` e `canva`, escolha o servidor, depois "Authenticate", e conclua o login no navegador.
 4. Fora do Claude, confira o estado:
 
 ```bash
-claude mcp list
+claude-gpt mcp list
 ```
 
-Todos devem aparecer conectados. Um aviso com o nome de uma variável quer dizer que ela não está definida no terminal.
+Todos devem aparecer conectados. Um aviso com o nome de uma variável quer dizer que a chave não chegou ao processo: confira se usou `claude-gpt` e se o item existe no Keychain.
 
 ### Codex
 
@@ -151,7 +157,7 @@ codex mcp login figma
 codex mcp login canva
 ```
 
-3. Confira com `codex mcp list` ou com `/mcp` dentro do Codex.
+3. Confira com `codex-gpt mcp list` ou com `/mcp` dentro do Codex aberto por `codex-gpt`.
 
 ## 5. Testes individuais (só leitura)
 
@@ -168,20 +174,36 @@ Peça cada item separadamente, primeiro ao Claude Code e depois ao Codex, e anot
 
 ## 6. Delegação Claude → Codex
 
-O repositório tem dois comandos no Claude Code. Os dois usam `.claude/scripts/codex-exec.sh`: o texto da tarefa é gravado num arquivo temporário e entra no Codex pela entrada padrão, sem passar pelo shell, e o script só aceita os modos `read-only` e `workspace-write`, com `approval_policy="never"`.
+O repositório tem dois comandos no Claude Code. Os dois usam `.claude/scripts/codex-exec.sh`, que:
+- recebe a tarefa num arquivo `tarefa.md` dentro de um diretório criado por `mktemp -d` e a passa ao Codex pela entrada padrão, sem passar pelo shell;
+- só aceita os modos `read-only` e `workspace-write`, com `approval_policy="never"`;
+- recusa `workspace-write` na `main` e em detached HEAD;
+- no `read-only`, ignora `~/.codex/config.toml` (`--ignore-user-config`) e desliga cada servidor MCP de `.codex/config.toml` (`-c mcp_servers.<nome>.enabled=false`);
+- apaga o arquivo e o diretório temporários ao terminar, com sucesso ou erro.
+
+O CI testa esse script com um `codex` falso (`.github/scripts/test_codex_exec.sh`).
 
 | Comando | Sandbox | Uso |
 | --- | --- | --- |
 | `/codex-ler <tarefa>` | `read-only` | Perguntas e análises; não altera arquivos locais |
-| `/codex <tarefa>` | `workspace-write` | Mudanças no repositório; recusa rodar na `main` |
+| `/codex <tarefa>` | `workspace-write` | Mudanças no repositório; recusa rodar na `main` e em detached HEAD |
 
 Teste em duas etapas, dentro do Claude Code, em `~/code/gpt`:
 
-1. Leitura: `/codex-ler Liste os arquivos em .claude/commands e diga o que cada um faz.` Depois confira que `git status` não mostra mudanças.
-2. Escrita, numa branch de teste: `git switch -c teste/delegacao`, depois `/codex Crie o arquivo estudos/macbook/teste-delegacao.txt com a palavra ok.` Confira o arquivo e descarte tudo com `git switch - && git branch -D teste/delegacao`. O arquivo criado fica como não rastreado; apague-o com `rm estudos/macbook/teste-delegacao.txt`.
+1. Antes, confira que os MCPs ficam desligados no modo de leitura. A combinação de opções abaixo é a mesma que o script usa; o resultado esperado é nenhum servidor habilitado:
+
+```bash
+codex --ignore-user-config -c mcp_servers.notion.enabled=false -c mcp_servers.figma.enabled=false -c mcp_servers.canva.enabled=false -c mcp_servers.context7.enabled=false -c mcp_servers.github.enabled=false -c mcp_servers.openaiDeveloperDocs.enabled=false mcp list
+```
+
+   Se o `mcp list` não aceitar essas opções na sua versão, anote e siga; o teste 2 também mostra o efeito.
+2. Leitura: `/codex-ler Liste os arquivos em .claude/commands e diga o que cada um faz. Depois diga quais ferramentas MCP você tem disponíveis.` A resposta não deve citar ferramentas do Notion, GitHub, Canva ou Figma. Confira que `git status` não mostra mudanças.
+3. Escrita, numa branch de teste: `git switch -c teste/delegacao`, depois `/codex Crie o arquivo estudos/macbook/teste-delegacao.txt com a palavra ok.` Confira o arquivo e descarte tudo com `git switch - && git branch -D teste/delegacao`. O arquivo criado fica como não rastreado; apague-o com `rm estudos/macbook/teste-delegacao.txt`.
 
 Limites:
-- O sandbox `read-only` vale para arquivos e comandos locais. Ele não impede o Codex de usar ferramentas de servidores MCP carregados (Notion, GitHub, Canva, Figma), e algumas delas gravam. Para uma análise sem nenhum efeito externo, use um perfil do Codex sem MCPs autenticados.
+- O sandbox `read-only` vale para arquivos e comandos locais; ele sozinho não impede ferramentas MCP remotas que gravam. Por isso o `/codex-ler` também ignora a configuração do usuário e desliga os MCPs do projeto. As duas opções são documentadas pelo Codex, mas a combinação não foi testada com o Codex de verdade.
+- Limite que continua: outras fontes de ferramentas que não estejam em `~/.codex/config.toml` nem em `.codex/config.toml` (por exemplo, conectores ligados à conta ChatGPT, se a sua versão do Codex os oferecer) não são desligadas pelo script. Se o teste 2 mostrar alguma ferramenta externa, não use `/codex-ler` para tarefas sensíveis até resolver.
+- O `/codex-ler` ignora `~/.codex/config.toml`, então também não usa o modelo ou outras preferências gravadas lá; o login continua valendo.
 - O `approval_policy="never"` faz o Codex não pedir permissão extra; um comando bloqueado pelo sandbox simplesmente falha.
 - O Claude pede sua confirmação antes de gravar o arquivo temporário da tarefa.
 
@@ -237,12 +259,14 @@ Ao terminar, apague as pastas: `rm -rf ~/tmp/codex-sdk-py ~/tmp/codex-sdk-ts`.
 | Servidor "⏸ Pending approval" no Claude | Você ainda não aprovou os servidores do projeto | Rode `claude` na pasta, aceite a confiança e aprove. Use `claude mcp reset-project-choices` para refazer a escolha. |
 | Servidores do projeto não aparecem no Codex | Projeto não marcado como confiável | Aceite a confiança ao abrir `codex` na pasta, ou use `/permissions`. |
 | Aviso sobre `${GITHUB_PAT}` ou 401 no `github` | Variável vazia ou token sem acesso ao repositório | Confira a seção 3 e as permissões do token. |
-| Context7: "Monthly quota exceeded" | Sem chave, usando a cota anônima | Defina `CONTEXT7_API_KEY` (seção 3). |
+| Context7: "Monthly quota exceeded" | Sem chave, usando a cota anônima | Grave `CONTEXT7_API_KEY` no Keychain e abra com `claude-gpt` ou `codex-gpt` (seção 3). |
+| Codex: `context7` não inicia sem a chave | A versão não aceita conexão sem credencial | Use `codex-gpt` com a chave, ou desligue o servidor na execução: `-c mcp_servers.context7.enabled=false`. |
 | Context7: "Invalid API key" | A chave não começa com `ctx7sk`, ou ficou com espaço ou quebra de linha | Grave de novo no Keychain. |
 | Notion, Figma ou Canva pedem login de novo | O token OAuth expirou ou foi revogado | Claude: `/mcp` → Authenticate. Codex: `codex mcp login <nome>`. |
-| `/codex` para na `main` | Comportamento esperado | Crie uma branch própria antes. |
 | O Codex falha com erro de cota ou login | Sessão expirada ou limite do plano | `codex login status`, depois `codex login`. |
-| Variáveis vazias em app aberto pelo Dock | Apps gráficos não leem o `~/.zprofile` | Abra o Claude Code e o Codex pelo terminal. |
+| Chaves vazias no agente | Abriu com `claude` ou `codex` em vez dos atalhos, ou pelo Dock | Abra pelo terminal com `claude-gpt` ou `codex-gpt`. |
+| `workspace-write recusado` no `/codex` | Está na `main` ou em detached HEAD | Crie uma branch: `git switch -c <nome>`. |
+| `o arquivo da tarefa precisa estar em um diretório criado por mktemp -d` | O Claude gravou a tarefa em outro lugar | Peça para repetir os passos do comando: `mktemp -d` e depois `tarefa.md` dentro dele. |
 
 ## 9. Registro do resultado
 
