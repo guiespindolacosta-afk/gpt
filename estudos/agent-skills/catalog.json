@@ -48,7 +48,11 @@
       "maintainer": "Agent Skills",
       "repository": "https://github.com/agentskills/agentskills",
       "use": "Portable skill structure and SKILL.md conventions.",
-      "clients": ["codex", "claude-code", "gemini-cli"]
+      "clients": [
+        "codex",
+        "claude-code",
+        "gemini-cli"
+      ]
     },
     {
       "id": "notion-cookbook-mcp-skills",
@@ -58,7 +62,12 @@
       "repository": "https://github.com/makenotion/notion-cookbook",
       "path": "skills/mcp-clients",
       "use": "Use Knowledge Capture to organize existing notes and Research Documentation to compare sources and write cited summaries. Live workspace access requires a configured Notion MCP connection.",
-      "clients": ["chatgpt", "codex", "claude-code", "gemini-cli"],
+      "clients": [
+        "chatgpt",
+        "codex",
+        "claude-code",
+        "gemini-cli"
+      ],
       "selected_skills": [
         {
           "id": "database-designer",
@@ -95,7 +104,12 @@
       "repository": "https://github.com/makenotion/notion-mcp-server",
       "documentation": "https://developers.notion.com/guides/mcp/overview",
       "use": "Use the linked documentation to connect and authorize Notion’s hosted MCP service. The GitHub link points to the legacy self-hosted implementation, which Notion no longer actively maintains or supports.",
-      "clients": ["chatgpt", "codex", "claude-code", "gemini-cli"]
+      "clients": [
+        "chatgpt",
+        "codex",
+        "claude-code",
+        "gemini-cli"
+      ]
     },
     {
       "id": "openai-codex-plugins",
@@ -105,7 +119,9 @@
       "repository": "https://github.com/openai/plugins",
       "path": "plugins",
       "use": "Codex plugin examples, including a Notion plugin with skills and MCP integration.",
-      "clients": ["codex"],
+      "clients": [
+        "codex"
+      ],
       "selected_items": [
         {
           "id": "notion",
@@ -122,7 +138,9 @@
       "maintainer": "Anthropic",
       "repository": "https://github.com/anthropics/skills",
       "use": "Official examples and reference implementations for Claude skills.",
-      "clients": ["claude-code"]
+      "clients": [
+        "claude-code"
+      ]
     },
     {
       "id": "google-agent-skills",
@@ -131,7 +149,9 @@
       "maintainer": "Google",
       "repository": "https://github.com/google/skills",
       "use": "Skills and examples for Google products, Google Cloud, and Gemini APIs.",
-      "clients": ["gemini-cli"]
+      "clients": [
+        "gemini-cli"
+      ]
     },
     {
       "id": "google-workspace-cli-skills",
@@ -142,8 +162,15 @@
       "path": "skills",
       "documentation": "https://developers.google.com/workspace/guides/workspace-cli",
       "use": "The community-maintained gws provides workflows for Drive, Gmail, Calendar, Docs, and Sheets. The selected skills below target gws. The linked Google documentation covers the official gwscli.",
-      "clients": ["gemini-cli", "google-workspace-cli"],
-      "requirements": ["Community gws CLI installed", "Google authentication", "Relevant Google API access"],
+      "clients": [
+        "gemini-cli",
+        "google-workspace-cli"
+      ],
+      "requirements": [
+        "Community gws CLI installed",
+        "Google authentication",
+        "Relevant Google API access"
+      ],
       "selected_skills": [
         {
           "id": "gws-calendar",
@@ -179,7 +206,47 @@
       "maintainer": "VoltAgent",
       "repository": "https://github.com/VoltAgent/awesome-agent-skills",
       "use": "Discovery index only; prefer each skill's canonical upstream source before adoption.",
-      "clients": ["codex", "claude-code", "gemini-cli"]
+      "clients": [
+        "codex",
+        "claude-code",
+        "gemini-cli"
+      ]
+    },
+    {
+      "id": "openai-codex-upstream",
+      "name": "OpenAI Codex upstream",
+      "kind": "official_skill_collection",
+      "maintainer": "OpenAI",
+      "repository": "https://github.com/openai/codex",
+      "path": "codex-rs/skills/src/assets/samples",
+      "revision": "0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2",
+      "use": "Pinned technical references and manually reviewed study adaptations; not installed or enabled. Notion remains canonical for personal skills.",
+      "clients": [
+        "codex"
+      ],
+      "selected_skills": [
+        {
+          "id": "skill-creator",
+          "name": "skill-creator",
+          "source": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/codex-rs/skills/src/assets/samples/skill-creator/SKILL.md"
+        },
+        {
+          "id": "review-agent",
+          "name": "review-agent",
+          "source": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/codex-rs/skills/src/assets/samples/review-agent/SKILL.md"
+        },
+        {
+          "id": "openai-docs",
+          "name": "openai-docs",
+          "source": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/codex-rs/skills/src/assets/samples/openai-docs/SKILL.md"
+        },
+        {
+          "id": "skill-installer",
+          "name": "skill-installer",
+          "source": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/codex-rs/skills/src/assets/samples/skill-installer/SKILL.md"
+        }
+      ],
+      "documentation": "https://developers.openai.com/codex"
     }
   ],
   "adoption_policy": [
