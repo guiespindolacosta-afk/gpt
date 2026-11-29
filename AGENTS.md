@@ -35,3 +35,4 @@ https://app.notion.com/p/418d0d90dabf81678935e234b8d2961c
 
 - Mantenha as mudanças pequenas e em branches próprias; não faça push direto na `main`.
 - Para documentação atualizada de bibliotecas, use o servidor MCP `context7`.
+- Servidor MCP `github` (remoto oficial, `api.githubcopilot.com/mcp/`): o token vem da variável de ambiente `GITHUB_PAT` (PAT com escopo mínimo); nunca grave o token no repositório. Sem a variável, o servidor não conecta. Para só leitura, use a URL terminada em `/readonly`.
