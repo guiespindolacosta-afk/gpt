@@ -11,6 +11,16 @@
 
 <br>
 
+## Comece aqui
+
+O `gpt` é sua cópia de estudo do [gpt-oss da OpenAI](https://github.com/openai/gpt-oss). O repositório guarda o código e exemplos de como executar os modelos. O GitHub é onde você navega nesses arquivos e acompanha alterações.
+
+- **Só quero experimentar o modelo.** Abra [Try gpt-oss](https://gpt-oss.com) no navegador. Você pode começar sem clonar este repositório.
+- **Quero rodar no meu computador.** Comece pelo modelo menor, `gpt-oss-20b`. Veja as opções [Ollama](#ollama) e [LM Studio](#lm-studio) abaixo. Confira os requisitos da opção escolhida antes de baixar o modelo.
+- **Quero estudar ou mexer no código.** Comece por [About this repository](#about-this-repository), que explica o que há em cada parte, e depois veja [Setup](#setup). Se estiver usando o Codex com este repositório, você pode pedir em português, por exemplo, “explique como o modelo é carregado” ou “proponha uma melhoria e abra um pull request”. Um pull request é onde você vê a mudança proposta antes de incorporá-la à versão principal.
+
+A documentação técnica original segue abaixo em inglês.
+
 Welcome to the gpt-oss series, [OpenAI's open-weight models](https://openai.com/open-models/) designed for powerful reasoning, agentic tasks, and versatile developer use cases.
 
 We're releasing two flavors of these open models:
