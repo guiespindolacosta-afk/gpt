@@ -183,6 +183,72 @@
       "path": "codex-rs/skills/src/assets/samples/imagegen/scripts/remove_chroma_key.py",
       "adoption": "copied",
       "url": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/codex-rs/skills/src/assets/samples/imagegen/scripts/remove_chroma_key.py"
+    },
+    {
+      "id": "skills/skill-creator/references/openai_yaml.md",
+      "path": "codex-rs/skills/src/assets/samples/skill-creator/references/openai_yaml.md",
+      "adoption": "copied",
+      "url": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/codex-rs/skills/src/assets/samples/skill-creator/references/openai_yaml.md"
+    },
+    {
+      "id": "skills/skill-creator/scripts/generate_openai_yaml.py",
+      "path": "codex-rs/skills/src/assets/samples/skill-creator/scripts/generate_openai_yaml.py",
+      "adoption": "copied",
+      "url": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/codex-rs/skills/src/assets/samples/skill-creator/scripts/generate_openai_yaml.py"
+    },
+    {
+      "id": "skills/skill-creator/scripts/init_skill.py",
+      "path": "codex-rs/skills/src/assets/samples/skill-creator/scripts/init_skill.py",
+      "adoption": "copied",
+      "url": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/codex-rs/skills/src/assets/samples/skill-creator/scripts/init_skill.py"
+    },
+    {
+      "id": "sdk-examples/python/03_turn_stream_events/async.py",
+      "path": "sdk/python/examples/03_turn_stream_events/async.py",
+      "adoption": "adapted",
+      "url": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/sdk/python/examples/03_turn_stream_events/async.py"
+    },
+    {
+      "id": "sdk-examples/python/03_turn_stream_events/sync.py",
+      "path": "sdk/python/examples/03_turn_stream_events/sync.py",
+      "adoption": "adapted",
+      "url": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/sdk/python/examples/03_turn_stream_events/sync.py"
+    },
+    {
+      "id": "sdk-examples/python/05_existing_thread/async.py",
+      "path": "sdk/python/examples/05_existing_thread/async.py",
+      "adoption": "adapted",
+      "url": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/sdk/python/examples/05_existing_thread/async.py"
+    },
+    {
+      "id": "sdk-examples/python/05_existing_thread/sync.py",
+      "path": "sdk/python/examples/05_existing_thread/sync.py",
+      "adoption": "adapted",
+      "url": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/sdk/python/examples/05_existing_thread/sync.py"
+    },
+    {
+      "id": "sdk-examples/python/10_error_handling_and_retry/async.py",
+      "path": "sdk/python/examples/10_error_handling_and_retry/async.py",
+      "adoption": "adapted",
+      "url": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/sdk/python/examples/10_error_handling_and_retry/async.py"
+    },
+    {
+      "id": "sdk-examples/python/10_error_handling_and_retry/sync.py",
+      "path": "sdk/python/examples/10_error_handling_and_retry/sync.py",
+      "adoption": "adapted",
+      "url": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/sdk/python/examples/10_error_handling_and_retry/sync.py"
+    },
+    {
+      "id": "sdk-examples/typescript/structured_output.ts",
+      "path": "sdk/typescript/samples/structured_output.ts",
+      "adoption": "adapted",
+      "url": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/sdk/typescript/samples/structured_output.ts"
+    },
+    {
+      "id": "sdk-examples/typescript/structured_output_zod.ts",
+      "path": "sdk/typescript/samples/structured_output_zod.ts",
+      "adoption": "adapted",
+      "url": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/sdk/typescript/samples/structured_output_zod.ts"
     }
   ]
 }

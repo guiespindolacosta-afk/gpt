@@ -13,6 +13,12 @@ Revisão upstream: [0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2](https://github.com
 - [create-statusline](skills/create-statusline/SKILL.md) reúne o exemplo em Python e os tipos usados pelo rodapé do CLI.
 - [imagegen](skills/imagegen/SKILL.md) reúne exemplos de prompts, scripts de geração e edição de imagens e a licença do pacote.
 
+## Criação de skills e exemplos dos SDKs
+
+- [Inicializador de skills](skills/skill-creator/scripts/init_skill.py), [gerador de metadados](skills/skill-creator/scripts/generate_openai_yaml.py) e [guia de openai.yaml](skills/skill-creator/references/openai_yaml.md). Os scripts usam Python e PyYAML.
+- [Exemplos Python](sdk-examples/python) de eventos em streaming, retomada de conversa e tratamento de erros. Cada pasta contém as versões síncrona e assíncrona. As adaptações usam o SDK `openai_codex` instalado e seu runtime.
+- [Exemplos TypeScript](sdk-examples/typescript) de respostas estruturadas com JSON Schema ou Zod. Ambos usam `@openai/codex-sdk`. O exemplo Zod usa também `zod` v3 e `zod-to-json-schema` e valida a resposta recebida.
+
 ## Segurança e licença
 
 O upstream Codex e os SDKs consultados usam Apache-2.0. O texto da licença upstream acompanha este kit em [LICENSE.upstream](LICENSE.upstream). As adaptações e o validador têm atribuição e modificações identificadas; ver [NOTICE.md](NOTICE.md). Nenhum binário, chave, token, log pessoal, material clínico ou dependência instalada é incluído. O validador usa PyYAML (MIT; instalação isolada); SDKs são dependências opcionais, não adicionadas ao projeto principal. Revisar versões, licenças transitivas, vulnerabilidades e origem do pacote antes de instalar; não houve auditoria dinâmica da cadeia de dependências. Os links não habilitam ferramentas.
