@@ -1,6 +1,8 @@
 # Claude Code no GitHub: responde quando alguém escreve @claude num issue, PR ou revisão.
 # Com isso o Codex (chatgpt-codex-connector[bot]) também consegue acionar o Claude, e o
 # Claude aciona o Codex com @codex: o GitHub vira o canal direto entre os dois agentes.
+# Para não virar loop, o passo "Trava contra loop entre agentes" (.github/scripts/trava_loop.py)
+# deixa o Codex acionar o Claude só uma vez depois de cada mensagem do dono do repositório.
 #
 # Para ligar: (1) cadastre UM destes segredos e (2) crie a variável CLAUDE_ENABLED com o valor true,
 # ambos em Settings → Secrets and variables → Actions (segredos na aba Secrets, variável na aba Variables):
@@ -56,7 +58,18 @@ jobs:
         with:
           fetch-depth: 1
 
-      - uses: anthropics/claude-code-action@f3b070c88125d33dbae5653df5f143101d4ea9dc # v1
+      # Trava contra loop (revisão de um salto do AGENTS.md), aplicada pelo workflow e não só
+      # pelo prompt: se quem acionou foi o bot do Codex, o Claude só roda quando o dono já
+      # escreveu na conversa e o Claude ainda não respondeu desde a última mensagem dele.
+      - name: Trava contra loop entre agentes
+        id: trava
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DONO: ${{ github.repository_owner }}
+        run: python3 .github/scripts/trava_loop.py
+
+      - if: steps.trava.outputs.permitido == 'true'
+        uses: anthropics/claude-code-action@f3b070c88125d33dbae5653df5f143101d4ea9dc # v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
