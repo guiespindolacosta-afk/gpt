@@ -271,6 +271,23 @@ git clone https://github.com/openai/gpt-oss.git
 GPTOSS_BUILD_METAL=1 pip install -e ".[metal]"
 ```
 
+### Run tests
+
+The test suite requires Python 3.12 or newer and [uv](https://docs.astral.sh/uv/).
+From the repository root, install the test dependencies and run the suite:
+
+```shell
+python -m pip install --upgrade uv
+uv sync --extra test
+uv run --no-sync pytest -q
+```
+
+To run a specific test file, pass its path to pytest, for example:
+
+```shell
+uv run --no-sync pytest tests/test_api_endpoints.py
+```
+
 ## Download the model
 
 You can download the model weights from the [Hugging Face Hub](https://huggingface.co/collections/openai/gpt-oss-68911959590a1634ba11c7a4) directly from Hugging Face CLI:
