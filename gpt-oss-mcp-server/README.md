@@ -9,17 +9,22 @@ The build system prompt script show case all the care needed to automatically di
 
 ## Usage
 
-```bash
-# Install the dependencies
-uv pip install -r requirements.txt
-```
+Requires Python 3.12 or newer, [uv](https://docs.astral.sh/uv/), and Docker
+with its daemon running for the Python tool. From this directory, sync the
+declared dependencies:
 
 ```bash
-# Assume we have harmony and gpt-oss installed
-uv pip install mcp[cli]
-# start the servers
-mcp run -t sse browser_server.py:mcp
-mcp run -t sse python_server.py:mcp
+uv sync
+```
+
+Then start each server in a separate terminal:
+
+```shell
+uv run mcp run -t sse browser_server.py:mcp
+```
+
+```shell
+uv run mcp run -t sse python_server.py:mcp
 ```
 
 You can now use MCP inspector to play with the tools.

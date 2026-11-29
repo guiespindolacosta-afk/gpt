@@ -51,7 +51,7 @@ def sample_request_data():
         "model": "gpt-oss-120b",
         "input": "Hello, how can I help you today?",
         "stream": False,
-        "reasoning_effort": "low",
+        "reasoning": {"effort": "low"},
         "temperature": 0.7,
         "tools": []
     }

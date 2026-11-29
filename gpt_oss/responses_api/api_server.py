@@ -380,6 +380,7 @@ def create_api_server(
             metadata=metadata,
             id=response_id,
             previous_response_id=previous_response_id,
+            tool_choice=request_body.tool_choice,
         )
 
     class StreamResponsesEvents:
@@ -1137,11 +1138,12 @@ def create_api_server(
         print("request received")
         print(body.reasoning)
 
-        use_browser_tool = any(
+        tools_enabled = body.tool_choice != "none"
+        use_browser_tool = tools_enabled and any(
             getattr(tool, "type", None) in ("browser_search", "web_search")
             for tool in (body.tools or [])
         )
-        use_code_interpreter = any(
+        use_code_interpreter = tools_enabled and any(
             getattr(tool, "type", None) == "code_interpreter"
             for tool in (body.tools or [])
         )
@@ -1226,21 +1228,22 @@ def create_api_server(
         )
         messages = [system_message]
 
-        if body.instructions or body.tools:
+        if body.instructions or (body.tools and tools_enabled):
             developer_message_content = DeveloperContent.new().with_instructions(
                 body.instructions
             )
 
             tools = []
-            for tool in body.tools:
-                if tool.type == "function":
-                    tools.append(
-                        ToolDescription.new(
-                            tool.name,
-                            tool.description,
-                            tool.parameters,
+            if tools_enabled:
+                for tool in body.tools or []:
+                    if tool.type == "function":
+                        tools.append(
+                            ToolDescription.new(
+                                tool.name,
+                                tool.description,
+                                tool.parameters,
+                            )
                         )
-                    )
 
             if tools:
                 developer_message_content = (
