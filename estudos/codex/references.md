@@ -17,6 +17,14 @@ Use os links versionados para rastreabilidade e a documentação oficial atual p
 - [review-template](https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/.github/codex/labels/codex-review.md) — link-only.
 - [triage-template](https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/.github/codex/labels/codex-triage.md) — link-only.
 
+## Codex CLI e skills oficiais
+
+- [create-statusline](https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/codex-rs/skills/src/assets/samples/create-statusline/SKILL.md) — personalização do rodapé do Codex CLI via MCP, com [exemplo em Python](https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/codex-rs/skills/src/assets/samples/create-statusline/assets/statusline.py).
+- [imagegen](https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/codex-rs/skills/src/assets/samples/imagegen/SKILL.md) — geração e edição de imagens para projetos, com [guia de prompts](https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/codex-rs/skills/src/assets/samples/imagegen/references/prompting.md).
+- [Instalação e compilação](https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/docs/install.md) — requisitos do CLI e instruções para compilar a partir do código-fonte.
+- [Comandos com barra](https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/docs/slash_commands.md) — referência para os comandos interativos do CLI.
+- [Memórias do Codex](https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/codex-rs/memories/README.md) — documentação da implementação de leitura e gravação de memórias.
+
 ## Documentação atual
 
 - [Configuração](https://developers.openai.com/codex/config-reference), [exemplo](https://developers.openai.com/codex/config-sample), [AGENTS.md](https://developers.openai.com/codex/guides/agents-md), [skills](https://developers.openai.com/codex/skills).
