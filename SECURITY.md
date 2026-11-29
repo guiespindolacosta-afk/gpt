@@ -1,21 +1,10 @@
-# Security Policy
+# Política de segurança
 
-## Supported Versions
+Este repositório é uma cópia de estudo do [openai/gpt-oss](https://github.com/openai/gpt-oss). Não tem versões publicadas nem suporte a versões.
 
-Use this section to tell people about which versions of your project are
-currently being supported with security updates.
+## Como avisar sobre uma vulnerabilidade
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 5.1.x   | :white_check_mark: |
-| 5.0.x   | :x:                |
-| 4.0.x   | :white_check_mark: |
-| < 4.0   | :x:                |
+- **Nesta cópia** (workflows, configuração dos agentes, pasta `estudos/`): use **Security > Report a vulnerability** neste repositório, que abre um aviso privado para o dono. Não abra issue pública.
+- **No código do gpt-oss em si:** avise o projeto original, pelo canal indicado no repositório [openai/gpt-oss](https://github.com/openai/gpt-oss).
 
-## Reporting a Vulnerability
-
-Use this section to tell people how to report a vulnerability.
-
-Tell them where to go, how often they can expect to get an update on a
-reported vulnerability, what to expect if the vulnerability is accepted or
-declined, etc.
+Nunca inclua senhas, tokens ou chaves no aviso.

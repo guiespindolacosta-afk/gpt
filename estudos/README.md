@@ -17,6 +17,11 @@ Ficam fora desta pasta porque as ferramentas exigem o lugar: `AGENTS.md`, `.clau
 | --- | --- | --- |
 | 2026-11-29 | Correções na Responses API e no CI | [`9a4821f`](https://github.com/guiespindolacosta-afk/gpt/commit/9a4821f) |
 | 2026-11-29 | Sincronização com o `openai/gpt-oss` (busca do You.com) | [#31](https://github.com/guiespindolacosta-afk/gpt/pull/31) |
+| 2026-11-29 | Compatibilidade do servidor MCP com o SDK `mcp` 1.x (limite `<2`) e testes documentados no README | [`ee03a9d`](https://github.com/guiespindolacosta-afk/gpt/commit/ee03a9d) |
+| 2026-11-29 | Cache do tokenizador em `gpt_oss/tokenizer.py` | [`df78948`](https://github.com/guiespindolacosta-afk/gpt/commit/df78948) |
+| 2026-11-29 | Otimizações de desempenho: KV cache em `gpt_oss/torch/model.py`, carga de pesos em `torch/weights.py` e `triton/model.py`, tokenização do `simple_browser` | [`fac845b`](https://github.com/guiespindolacosta-afk/gpt/commit/fac845b) |
+
+Para ler o código como está no projeto original, abra o mesmo arquivo no [openai/gpt-oss](https://github.com/openai/gpt-oss/tree/main/gpt_oss).
 
 ## Registro de experimentos
 

@@ -2,9 +2,11 @@ name: CI
 
 on:
   pull_request:
+  # Em branches com PR, o evento pull_request já roda o CI; o push fica só para a main,
+  # para cada commit não rodar duas vezes.
   push:
     branches:
-      - "**"
+      - main
   workflow_dispatch:
 
 # Minimal repo-level permissions; job-level permissions override where needed.
@@ -84,6 +86,8 @@ jobs:
         run: |
           validator_python="$RUNNER_TEMP/codex-skill-venv/bin/python"
           "$validator_python" -c "import yaml"
-          "$validator_python" scripts/quick_validate.py skills/skill-creator
-          "$validator_python" scripts/quick_validate.py skills/review-agent
+          # Valida todas as skills da pasta, para uma skill nova não ficar de fora.
+          for skill in skills/*/; do
+            "$validator_python" scripts/quick_validate.py "$skill"
+          done
           "$validator_python" -m unittest discover -v -s scripts -p 'test_*.py'

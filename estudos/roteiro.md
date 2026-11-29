@@ -55,6 +55,8 @@ O modelo só entende conversas no formato Harmony: mensagens com papel e canal (
 ## 3. Ferramentas `browser` e `python`
 
 - **Ler:** [`gpt_oss/tools/tool.py`](../gpt_oss/tools/tool.py), depois [`simple_browser/`](../gpt_oss/tools/simple_browser) e [`python_docker/`](../gpt_oss/tools/python_docker).
+
+  Nesta cópia, o `simple_browser` tem uma otimização de tokenização que não está no original (commit `fac845b`, veja [Mudanças no código original](./README.md#mudanças-no-código-original)).
 - **Rodar:** `uv run pytest tests/gpt_oss/tools -q`. Uma busca real exige chave do You.com ou do Exa. A ferramenta `python` exige Docker.
 
   Pelo celular, rode o workflow **Experimento Ferramentas** em Actions > Run workflow, que mostra uma chamada a cada ferramenta e o resultado voltando para os tokens, sem chave de API.
@@ -70,7 +72,9 @@ O `gpt-oss-20b` roda em computador pessoal com Ollama ou LM Studio. Confira a me
 
 ## 5. Arquitetura do modelo
 
-- **Ler:** [`gpt_oss/torch/model.py`](../gpt_oss/torch/model.py), a implementação de referência, escrita para ser legível. Depois compare com [`gpt_oss/triton/model.py`](../gpt_oss/triton/model.py) e [`moe.py`](../gpt_oss/triton/moe.py).
+- **Ler:** [`gpt_oss/torch/model.py`](https://github.com/openai/gpt-oss/blob/main/gpt_oss/torch/model.py), a implementação de referência, escrita para ser legível. Depois compare com [`gpt_oss/triton/model.py`](https://github.com/openai/gpt-oss/blob/main/gpt_oss/triton/model.py) e [`moe.py`](https://github.com/openai/gpt-oss/blob/main/gpt_oss/triton/moe.py).
+
+  Os links vão para o projeto original. Nesta cópia, `torch/model.py` ganhou um KV cache e `triton/model.py` mudou a carga dos pesos (commit `fac845b`); leia primeiro o original e depois veja a diferença no commit.
 - **Rodar:** nada localmente. A versão `torch` pede pelo menos 4× H100. Leia o código sem executar.
 - **Anotar:** atenção, mixture of experts (MoE, em que cada token usa só parte dos pesos) e formato de precisão MXFP4 (seção "Precision format" do README).
 
