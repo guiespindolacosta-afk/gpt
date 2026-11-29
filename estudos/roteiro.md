@@ -39,6 +39,8 @@ O modelo só entende conversas no formato Harmony: mensagens com papel e canal (
   curl -s -X POST localhost:8000/v1/responses -H 'content-type: application/json' -d '{"input":"oi"}'
   ```
 
+  Pelo celular, rode o workflow **Experimento Harmony** em Actions > Run workflow, que faz os dois passos e mostra o resultado no log.
+
   O terminal do servidor mostra o prompt Harmony montado a partir da sua mensagem. A resposta é sempre a mesma ("2 + 2 = 4"), porque o `stub` usa tokens fixos.
 - **Anotar:** como a sua mensagem virou tokens com `<|start|>`, `<|channel|>` e `<|end|>`.
 
