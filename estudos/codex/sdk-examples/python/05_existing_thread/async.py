@@ -7,15 +7,15 @@ from openai_codex import AsyncCodex
 async def main() -> None:
     async with AsyncCodex() as codex:
         original = await codex.thread_start(
-            model="gpt-5.4", config={"model_reasoning_effort": "low"}
+            model="gpt-5.4", config={"model_reasoning_effort": "high"}
         )
 
-        first_turn = await original.turn("Give one fact about Saturn in one sentence.")
+        first_turn = await original.turn("Tell me one fact about Saturn.")
         _ = await first_turn.run()
         print("Created thread:", original.id)
 
         resumed = await codex.thread_resume(original.id)
-        second_turn = await resumed.turn("Give a different fact about the same planet in one sentence.")
+        second_turn = await resumed.turn("Continue with one more fact.")
         second = await second_turn.run()
         print(second.final_response)
 

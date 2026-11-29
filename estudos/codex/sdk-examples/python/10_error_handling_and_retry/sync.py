@@ -8,11 +8,11 @@ from openai_codex import (
 from openai_codex.types import TurnStatus
 
 with Codex() as codex:
-    thread = codex.thread_start(model="gpt-5.4", config={"model_reasoning_effort": "low"})
+    thread = codex.thread_start(model="gpt-5.4", config={"model_reasoning_effort": "high"})
 
     try:
         result = retry_on_overload(
-            lambda: thread.turn("Give three short bullets: one retryable error, how to space retries, and when to stop.").run(),
+            lambda: thread.turn("Summarize retry best practices in 3 bullets.").run(),
             max_attempts=3,
             initial_delay_s=0.25,
             max_delay_s=2.0,

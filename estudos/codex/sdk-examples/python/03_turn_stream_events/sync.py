@@ -2,8 +2,8 @@
 from openai_codex import Codex
 
 with Codex() as codex:
-    thread = codex.thread_start(model="gpt-5.4", config={"model_reasoning_effort": "low"})
-    turn = thread.turn("Explain SIMD in three short bullets: its full name, how it processes multiple values, and one example.")
+    thread = codex.thread_start(model="gpt-5.4", config={"model_reasoning_effort": "high"})
+    turn = thread.turn("Explain SIMD in 3 short bullets.")
 
     event_count = 0
     saw_started = False

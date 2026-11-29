@@ -7,9 +7,9 @@ from openai_codex import AsyncCodex
 async def main() -> None:
     async with AsyncCodex() as codex:
         thread = await codex.thread_start(
-            model="gpt-5.4", config={"model_reasoning_effort": "low"}
+            model="gpt-5.4", config={"model_reasoning_effort": "high"}
         )
-        turn = await thread.turn("Explain SIMD in three short bullets: its full name, how it processes multiple values, and one example.")
+        turn = await thread.turn("Explain SIMD in 3 short bullets.")
 
         event_count = 0
         saw_started = False
