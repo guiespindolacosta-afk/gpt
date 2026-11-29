@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "last_checked": "2026-11-29",
-  "purpose": "A machine-readable index of reusable agent skills and integrations for Notion, OpenAI, Claude, Gemini, and Google Workspace.",
+  "purpose": "A machine-readable index of reusable agent skills and integrations for Notion, OpenAI, Claude, Gemini, and Google Workspace. The last_checked date covers source and selected-item paths.",
   "interoperability": {
     "preferred_skill_format": "Agent Skills",
     "format_repository": "https://github.com/agentskills/agentskills",
     "entrypoint": "SKILL.md",
-    "note": "The shared format improves portability but does not install, enable, or grant access to a skill or service. Client-specific MCP, plugin, and CLI setup remains separate."
+    "note": "The shared format improves portability but does not install, enable, or grant access to a skill or service. Source-level client lists indicate intended integrations. Runtime support depends on each client's MCP, plugin, and CLI setup."
   },
   "clients": [
     {
@@ -57,7 +57,7 @@
       "maintainer": "Notion",
       "repository": "https://github.com/makenotion/notion-cookbook",
       "path": "skills/mcp-clients",
-      "use": "Notion workflows packaged as Agent Skills; requires a separately configured Notion MCP connection for live workspace access.",
+      "use": "Use Knowledge Capture to organize existing notes and Research Documentation to compare sources and write cited summaries. Live workspace access requires a configured Notion MCP connection.",
       "clients": ["chatgpt", "codex", "claude-code", "gemini-cli"],
       "selected_skills": [
         {
@@ -89,11 +89,12 @@
     },
     {
       "id": "notion-mcp-server",
-      "name": "Notion MCP server",
+      "name": "Hosted Notion MCP",
       "kind": "official_mcp_server",
       "maintainer": "Notion",
       "repository": "https://github.com/makenotion/notion-mcp-server",
-      "use": "Connects supported MCP clients to Notion APIs; configure and authorize separately.",
+      "documentation": "https://developers.notion.com/guides/mcp/overview",
+      "use": "Use the linked documentation to connect and authorize Notion’s hosted MCP service. The GitHub link points to the legacy self-hosted implementation, which Notion no longer actively maintains or supports.",
       "clients": ["chatgpt", "codex", "claude-code", "gemini-cli"]
     },
     {
@@ -140,9 +141,9 @@
       "repository": "https://github.com/googleworkspace/cli",
       "path": "skills",
       "documentation": "https://developers.google.com/workspace/guides/workspace-cli",
-      "use": "Workspace service workflows for Drive, Gmail, Calendar, Docs, and Sheets. The repository is community-maintained; the linked documentation describes Google's official CLI offering.",
+      "use": "The community-maintained gws provides workflows for Drive, Gmail, Calendar, Docs, and Sheets. The selected skills below target gws. The linked Google documentation covers the official gwscli.",
       "clients": ["gemini-cli", "google-workspace-cli"],
-      "requirements": ["Google Workspace CLI installed", "Google authentication", "Relevant Google API access"],
+      "requirements": ["Community gws CLI installed", "Google authentication", "Relevant Google API access"],
       "selected_skills": [
         {
           "id": "gws-calendar",
