@@ -87,6 +87,102 @@
       "path": ".github/codex/labels/codex-triage.md",
       "adoption": "link-only",
       "url": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/.github/codex/labels/codex-triage.md"
+    },
+    {
+      "id": "create-statusline/SKILL.md",
+      "path": "codex-rs/skills/src/assets/samples/create-statusline/SKILL.md",
+      "adoption": "copied",
+      "url": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/codex-rs/skills/src/assets/samples/create-statusline/SKILL.md"
+    },
+    {
+      "id": "create-statusline/agents/openai.yaml",
+      "path": "codex-rs/skills/src/assets/samples/create-statusline/agents/openai.yaml",
+      "adoption": "copied",
+      "url": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/codex-rs/skills/src/assets/samples/create-statusline/agents/openai.yaml"
+    },
+    {
+      "id": "create-statusline/assets/statusline.py",
+      "path": "codex-rs/skills/src/assets/samples/create-statusline/assets/statusline.py",
+      "adoption": "copied",
+      "url": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/codex-rs/skills/src/assets/samples/create-statusline/assets/statusline.py"
+    },
+    {
+      "id": "create-statusline/references/statusline.d.ts",
+      "path": "codex-rs/skills/src/assets/samples/create-statusline/references/statusline.d.ts",
+      "adoption": "copied",
+      "url": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/codex-rs/skills/src/assets/samples/create-statusline/references/statusline.d.ts"
+    },
+    {
+      "id": "imagegen/LICENSE.txt",
+      "path": "codex-rs/skills/src/assets/samples/imagegen/LICENSE.txt",
+      "adoption": "copied",
+      "url": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/codex-rs/skills/src/assets/samples/imagegen/LICENSE.txt"
+    },
+    {
+      "id": "imagegen/SKILL.md",
+      "path": "codex-rs/skills/src/assets/samples/imagegen/SKILL.md",
+      "adoption": "copied",
+      "url": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/codex-rs/skills/src/assets/samples/imagegen/SKILL.md"
+    },
+    {
+      "id": "imagegen/agents/openai.yaml",
+      "path": "codex-rs/skills/src/assets/samples/imagegen/agents/openai.yaml",
+      "adoption": "copied",
+      "url": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/codex-rs/skills/src/assets/samples/imagegen/agents/openai.yaml"
+    },
+    {
+      "id": "imagegen/assets/imagegen-small.svg",
+      "path": "codex-rs/skills/src/assets/samples/imagegen/assets/imagegen-small.svg",
+      "adoption": "copied",
+      "url": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/codex-rs/skills/src/assets/samples/imagegen/assets/imagegen-small.svg"
+    },
+    {
+      "id": "imagegen/assets/imagegen.png",
+      "path": "codex-rs/skills/src/assets/samples/imagegen/assets/imagegen.png",
+      "adoption": "copied",
+      "url": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/codex-rs/skills/src/assets/samples/imagegen/assets/imagegen.png"
+    },
+    {
+      "id": "imagegen/references/cli.md",
+      "path": "codex-rs/skills/src/assets/samples/imagegen/references/cli.md",
+      "adoption": "copied",
+      "url": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/codex-rs/skills/src/assets/samples/imagegen/references/cli.md"
+    },
+    {
+      "id": "imagegen/references/codex-network.md",
+      "path": "codex-rs/skills/src/assets/samples/imagegen/references/codex-network.md",
+      "adoption": "copied",
+      "url": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/codex-rs/skills/src/assets/samples/imagegen/references/codex-network.md"
+    },
+    {
+      "id": "imagegen/references/image-api.md",
+      "path": "codex-rs/skills/src/assets/samples/imagegen/references/image-api.md",
+      "adoption": "copied",
+      "url": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/codex-rs/skills/src/assets/samples/imagegen/references/image-api.md"
+    },
+    {
+      "id": "imagegen/references/prompting.md",
+      "path": "codex-rs/skills/src/assets/samples/imagegen/references/prompting.md",
+      "adoption": "copied",
+      "url": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/codex-rs/skills/src/assets/samples/imagegen/references/prompting.md"
+    },
+    {
+      "id": "imagegen/references/sample-prompts.md",
+      "path": "codex-rs/skills/src/assets/samples/imagegen/references/sample-prompts.md",
+      "adoption": "copied",
+      "url": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/codex-rs/skills/src/assets/samples/imagegen/references/sample-prompts.md"
+    },
+    {
+      "id": "imagegen/scripts/image_gen.py",
+      "path": "codex-rs/skills/src/assets/samples/imagegen/scripts/image_gen.py",
+      "adoption": "copied",
+      "url": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/codex-rs/skills/src/assets/samples/imagegen/scripts/image_gen.py"
+    },
+    {
+      "id": "imagegen/scripts/remove_chroma_key.py",
+      "path": "codex-rs/skills/src/assets/samples/imagegen/scripts/remove_chroma_key.py",
+      "adoption": "copied",
+      "url": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/codex-rs/skills/src/assets/samples/imagegen/scripts/remove_chroma_key.py"
     }
   ]
 }

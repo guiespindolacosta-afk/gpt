@@ -8,6 +8,11 @@ Revisão upstream: [0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2](https://github.com
 - [MCP de documentação](configuration/README.md): avaliação e configuração opcional, não aplicada.
 - [Exemplos SDK](sdk-examples/README.md): execução manual em ambiente descartável, nunca em CI automaticamente.
 
+## Exemplos oficiais para estudo
+
+- [create-statusline](skills/create-statusline/SKILL.md) reúne o exemplo em Python e os tipos usados pelo rodapé do CLI.
+- [imagegen](skills/imagegen/SKILL.md) reúne exemplos de prompts, scripts de geração e edição de imagens e a licença do pacote.
+
 ## Segurança e licença
 
 O upstream Codex e os SDKs consultados usam Apache-2.0. O texto da licença upstream acompanha este kit em [LICENSE.upstream](LICENSE.upstream). As adaptações e o validador têm atribuição e modificações identificadas; ver [NOTICE.md](NOTICE.md). Nenhum binário, chave, token, log pessoal, material clínico ou dependência instalada é incluído. O validador usa PyYAML (MIT; instalação isolada); SDKs são dependências opcionais, não adicionadas ao projeto principal. Revisar versões, licenças transitivas, vulnerabilidades e origem do pacote antes de instalar; não houve auditoria dinâmica da cadeia de dependências. Os links não habilitam ferramentas.

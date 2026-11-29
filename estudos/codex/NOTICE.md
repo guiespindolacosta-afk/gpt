@@ -9,3 +9,5 @@ Fonte: OpenAI, openai/codex, commit 0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2. Li
 - Outros documentos são sínteses e links, não cópias integrais.
 
 O manifesto upstream-sources.json contém caminhos e links imutáveis. Nenhuma alegação de manutenção ou endosso oficial destas adaptações.
+
+Os diretórios `skills/create-statusline` e `skills/imagegen` reproduzem integralmente os exemplos da revisão upstream indicada acima. A atribuição original está em [NOTICE.upstream](NOTICE.upstream). A licença distribuída com imagegen está em [LICENSE.txt](skills/imagegen/LICENSE.txt).
