@@ -11,9 +11,9 @@ O que aprendemos fazendo as etapas do [roteiro](./roteiro.md) e que não está n
   - **Experimento Harmony** (`experimento-harmony.yml`): etapa 1, mostra o prompt Harmony montado.
   - **Experimento Responses API** (`experimento-responses-api.yml`): etapa 2, mostra os eventos de saída com streaming e roda `tests/test_api_endpoints.py`.
   - **Experimento Ferramentas** (`experimento-ferramentas.yml`): etapa 3, roda `estudos/ferramentas/experimento_ferramentas.py` (chamadas ao `browser` e ao `python`) e `tests/gpt_oss/tools`. O runner do GitHub tem Docker, então o `python` roda de verdade.
-  - **CI** (`CI.yml`): roda `pytest -q` inteiro em cada push e PR.
+  - **CI** (`CI.yml`): roda `pytest -q` inteiro, valida a configuração dos agentes e todas as skills de `estudos/codex/skills/`, em cada PR e em cada push na `main`.
 - **Pelo celular:** app do GitHub > repositório > Actions > escolher o workflow > Run workflow. O resultado fica no log do job.
-- Os dois experimentos também rodam sozinhos num PR que muda o próprio arquivo do workflow. É assim que um agente testa um workflow novo antes do merge.
+- Os experimentos também rodam sozinhos num PR que muda o próprio arquivo do workflow. É assim que um agente testa um workflow novo antes do merge.
 
 ## Ler o resultado de um workflow sem navegador
 
@@ -58,6 +58,7 @@ uv run --no-sync pytest tests/test_api_endpoints.py -q
 - **O Claude Review fica pulado nos PRs** por escolha do Guilherme (falta a variável e o segredo dele). Não é falha do experimento nem do CI; não mexa.
 - **Para estudar uma ferramenta sem o modelo, use um modelo roteirizado.** `create_api_server(infer_next_token=..., encoding=...)` aceita qualquer função; o experimento da etapa 3 devolve tokens prontos por rodada e usa `new_request=True` para saber quando o servidor acabou de rodar a ferramenta. O `browser` troca o `YouComBackend` por um backend local com `api_server.YouComBackend = ...`, sem chave de API.
 - **A abertura de página com `{"id": n}` some da resposta final.** O `generate_response` descarta o `web_search_call` de `open` quando não há `cursor` (erro `'url'` no log). É do código original; detalhes em [ferramentas](./ferramentas/README.md).
+- **Ações dos workflows ficam fixadas por commit** (com a versão num comentário). O Dependabot (`.github/dependabot.yml`) abre um PR por semana quando sai versão nova; não troque à mão sem motivo.
 
 ## Formato dos registros
 

@@ -7,8 +7,7 @@ cd estudos/codex
 python3 -m venv /tmp/codex-skill-validation-venv
 source /tmp/codex-skill-validation-venv/bin/activate
 python -m pip install -r scripts/requirements.txt
-python scripts/quick_validate.py skills/skill-creator
-python scripts/quick_validate.py skills/review-agent
+for skill in skills/*/; do python scripts/quick_validate.py "$skill"; done
 python -m unittest discover -s scripts -p 'test_*.py'
 ```
 
@@ -18,4 +17,4 @@ A suíte principal do gpt-oss coleta este arquivo, mas ignora os testes opcionai
 
 ## GitHub Actions
 
-O job **Validate Codex study skills** do CI usa um venv separado, instala PyYAML pinado via wheel, confirma sua importação, valida as duas skills e roda os testes unitários. Executa nos mesmos eventos do CI atual, com acesso somente de leitura ao repositório, sem segredos, MCP, SDKs ou agentes. A suíte principal permanece independente. A validação não implica que as skills tenham sido instaladas ou executadas.
+O job **Validate Codex study skills** do CI usa um venv separado, instala PyYAML pinado via wheel, confirma sua importação, valida todas as skills de `skills/` e roda os testes unitários. Executa nos mesmos eventos do CI atual, com acesso somente de leitura ao repositório, sem segredos, MCP, SDKs ou agentes. A suíte principal permanece independente. A validação não implica que as skills tenham sido instaladas ou executadas.

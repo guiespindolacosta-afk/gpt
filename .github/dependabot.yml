@@ -1,0 +1,16 @@
+# Mantém as ações dos workflows atualizadas. Uma vez por semana o Dependabot abre um PR
+# trocando o commit fixado (e o comentário com a versão) quando sai versão nova, por
+# exemplo as versões do checkout e do setup-python que rodam em Node 24.
+# O CI roda nesses PRs; o merge continua sendo do Guilherme.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      acoes:
+        patterns:
+          - "*"
+    commit-message:
+      prefix: "ci"
