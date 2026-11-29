@@ -368,7 +368,10 @@ def main() -> None:
         print("\nModo teste: mudanças deixadas no disco para você revisar (git diff).")
         return
 
-    branch = f"{PREFIXO_BRANCH}{hoje}"
+    # Sufixo único por execução: evita colidir com uma branch do mesmo dia
+    # que já exista no remoto (de um PR fechado ou integrado antes).
+    execucao = os.environ.get("GITHUB_RUN_ID") or datetime.datetime.now().strftime("%H%M%S")
+    branch = f"{PREFIXO_BRANCH}{hoje}-{execucao}"
     rodar("git", "switch", "-c", branch)
     rodar("git", "add", "--", *EDITAVEIS)
     rodar("git", "commit", "-m", resumo.titulo_pr, "-m", resumo.resumo)
