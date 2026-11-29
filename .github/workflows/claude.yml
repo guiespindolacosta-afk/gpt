@@ -27,8 +27,17 @@ jobs:
   claude:
     # Fica desligado até existir a variável de repositório CLAUDE_ENABLED=true.
     # Assim, sem credencial cadastrada, uma menção @claude não gera comentário de erro.
+    # Trava de confiança: o job só começa se quem escreveu o texto com @claude for dono,
+    # membro ou colaborador do repositório, ou o bot do Codex. Cada evento usa o campo do
+    # próprio autor (num issue_comment, o autor do comentário, não o da issue).
     if: |
       vars.CLAUDE_ENABLED == 'true' && (
+        github.actor == 'chatgpt-codex-connector[bot]' ||
+        contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'),
+          github.event_name == 'issues' && github.event.issue.author_association ||
+          github.event_name == 'pull_request_review' && github.event.review.author_association ||
+          github.event.comment.author_association)
+      ) && (
         (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
         (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
         (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||
