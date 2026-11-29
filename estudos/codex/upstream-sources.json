@@ -1,0 +1,92 @@
+{
+  "repository": "https://github.com/openai/codex",
+  "commit": "0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2",
+  "checked_on": "2026-11-29",
+  "license": "Apache-2.0",
+  "sources": [
+    {
+      "id": "skill-creator",
+      "path": "codex-rs/skills/src/assets/samples/skill-creator/SKILL.md",
+      "adoption": "adapted",
+      "url": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/codex-rs/skills/src/assets/samples/skill-creator/SKILL.md"
+    },
+    {
+      "id": "review-agent",
+      "path": "codex-rs/skills/src/assets/samples/review-agent/SKILL.md",
+      "adoption": "adapted",
+      "url": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/codex-rs/skills/src/assets/samples/review-agent/SKILL.md"
+    },
+    {
+      "id": "quick_validate",
+      "path": "codex-rs/skills/src/assets/samples/skill-creator/scripts/quick_validate.py",
+      "adoption": "adapted",
+      "url": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/codex-rs/skills/src/assets/samples/skill-creator/scripts/quick_validate.py"
+    },
+    {
+      "id": "openai-docs",
+      "path": "codex-rs/skills/src/assets/samples/openai-docs/SKILL.md",
+      "adoption": "link-only",
+      "url": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/codex-rs/skills/src/assets/samples/openai-docs/SKILL.md"
+    },
+    {
+      "id": "codex-self-knowledge",
+      "path": "codex-rs/skills/src/assets/samples/openai-docs/references/codex-self-knowledge.md",
+      "adoption": "link-only",
+      "url": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/codex-rs/skills/src/assets/samples/openai-docs/references/codex-self-knowledge.md"
+    },
+    {
+      "id": "mcp-diagnostics",
+      "path": "codex-rs/skills/src/assets/samples/openai-docs/references/mcp-diagnostics.md",
+      "adoption": "link-only",
+      "url": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/codex-rs/skills/src/assets/samples/openai-docs/references/mcp-diagnostics.md"
+    },
+    {
+      "id": "prompting-guide",
+      "path": "codex-rs/skills/src/assets/samples/openai-docs/references/prompting-guide.md",
+      "adoption": "link-only",
+      "url": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/codex-rs/skills/src/assets/samples/openai-docs/references/prompting-guide.md"
+    },
+    {
+      "id": "skill-installer",
+      "path": "codex-rs/skills/src/assets/samples/skill-installer/SKILL.md",
+      "adoption": "link-only",
+      "url": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/codex-rs/skills/src/assets/samples/skill-installer/SKILL.md"
+    },
+    {
+      "id": "config-schema",
+      "path": "codex-rs/core/config.schema.json",
+      "adoption": "link-only",
+      "url": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/codex-rs/core/config.schema.json"
+    },
+    {
+      "id": "python-sdk",
+      "path": "sdk/python/README.md",
+      "adoption": "example",
+      "url": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/sdk/python/README.md"
+    },
+    {
+      "id": "typescript-sdk",
+      "path": "sdk/typescript/README.md",
+      "adoption": "example",
+      "url": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/sdk/typescript/README.md"
+    },
+    {
+      "id": "app-server",
+      "path": "codex-rs/app-server/README.md",
+      "adoption": "link-only",
+      "url": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/codex-rs/app-server/README.md"
+    },
+    {
+      "id": "review-template",
+      "path": ".github/codex/labels/codex-review.md",
+      "adoption": "link-only",
+      "url": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/.github/codex/labels/codex-review.md"
+    },
+    {
+      "id": "triage-template",
+      "path": ".github/codex/labels/codex-triage.md",
+      "adoption": "link-only",
+      "url": "https://github.com/openai/codex/blob/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2/.github/codex/labels/codex-triage.md"
+    }
+  ]
+}

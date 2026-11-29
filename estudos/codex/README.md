@@ -1,0 +1,15 @@
+# Codex — kit de estudo (não instalado)
+
+Revisão upstream: [0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2](https://github.com/openai/codex/commit/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2), consultada em 29/11/2026. Não é uma cópia do runtime do Codex. O projeto continua sendo uma cópia de estudo do gpt-oss.
+
+- [Referências técnicas](references.md) e [manifesto de fontes](upstream-sources.json).
+- [Skill creator](skills/skill-creator/SKILL.md) e [Review agent](skills/review-agent/SKILL.md): adaptações para leitura explícita, fora das pastas de descoberta automática. Não substituem as skills nativas nem a versão canônica pessoal no Notion.
+- [Validação local](scripts/README.md): verificação estrutural, sem executar instruções das skills.
+- [MCP de documentação](configuration/README.md): avaliação e configuração opcional, não aplicada.
+- [Exemplos SDK](sdk-examples/README.md): execução manual em ambiente descartável, nunca em CI automaticamente.
+
+## Segurança e licença
+
+O upstream Codex e os SDKs consultados usam Apache-2.0. O texto da licença upstream acompanha este kit em [LICENSE.upstream](LICENSE.upstream). As adaptações e o validador têm atribuição e modificações identificadas; ver [NOTICE.md](NOTICE.md). Nenhum binário, chave, token, log pessoal, material clínico ou dependência instalada é incluído. O validador usa PyYAML (MIT; instalação isolada); SDKs são dependências opcionais, não adicionadas ao projeto principal. Revisar versões, licenças transitivas, vulnerabilidades e origem do pacote antes de instalar; não houve auditoria dinâmica da cadeia de dependências. Os links não habilitam ferramentas.
+
+A sandbox de arquivos não limita por si só ferramentas MCP remotas. Use perfil isolado sem MCPs autenticados, não conceda escrita externa, e não passe dados sensíveis a agentes. Não acione Claude ou Notion nem modifique a ponte como efeito colateral. As regras de AGENTS.md permanecem válidas.

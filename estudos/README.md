@@ -4,6 +4,7 @@ Esta pasta guarda o que é do Guilherme nesta cópia do [openai/gpt-oss](https:/
 
 - [Roteiro de estudo](./roteiro.md): ordem sugerida para ler o código e o que dá para rodar sem GPU.
 - [Notas dos agentes](./notas-dos-agentes.md): onde rodar os experimentos, comandos úteis e armadilhas, para as próximas sessões do Claude e do Codex.
+- [Referências e exemplos Codex](./codex/README.md): fontes versionadas, skills de estudo, validação local e SDKs opcionais.
 - [Catálogo de skills e integrações](./agent-skills/catalog.json): fontes, itens selecionados, compatibilidade e requisitos de skills para Notion, OpenAI, Claude, Gemini e Google.
 - [Patch da API Markdown do Notion](./notion-markdown-api.patch): alteração experimental guardada como referência, preparada sobre a revisão `62481b28ceba2c779eefc6eef34b72a7e46e8258` do [notion-skills-github-sync](https://github.com/makenotion/notion-skills-github-sync). Não ativa sincronização.
 
