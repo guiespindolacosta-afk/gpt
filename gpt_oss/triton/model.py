@@ -434,33 +434,32 @@ class Transformer(torch.nn.Module):
         model = Transformer(config=config, device=device)
         model.eval()
 
-        checkpoint = Checkpoint(path, device)
+        with Checkpoint(path, device) as checkpoint:
+            for name, param in model.named_parameters():
+                torch.cuda.empty_cache()
+                loaded_tensor = checkpoint.get(name)
 
-        for name, param in model.named_parameters():
-            torch.cuda.empty_cache()
-            loaded_tensor = checkpoint.get(name)
+                if "mlp1" in name:
+                    if "weight" in name:
+                        loaded_tensor, scales = quantize_mx4(loaded_tensor.mT.contiguous())
+                        _, block_index, _, _ = name.split(".")
+                        model.block[int(block_index)].mlp.mlp1_weight_mx = scales
+                        param.data.copy_(loaded_tensor.storage.data)
+                    else:
+                        param.data.copy_(loaded_tensor)
 
-            if "mlp1" in name:
-                if "weight" in name:
+                elif "mlp2_weight" in name:
                     loaded_tensor, scales = quantize_mx4(loaded_tensor.mT.contiguous())
                     _, block_index, _, _ = name.split(".")
-                    model.block[int(block_index)].mlp.mlp1_weight_mx = scales
+                    model.block[int(block_index)].mlp.mlp2_weight_mx = scales
                     param.data.copy_(loaded_tensor.storage.data)
-                else:
+
+                elif "gate" in name and loaded_tensor.ndim == 2:
+                    loaded_tensor = loaded_tensor.mT.contiguous()
                     param.data.copy_(loaded_tensor)
 
-            elif "mlp2_weight" in name:
-                loaded_tensor, scales = quantize_mx4(loaded_tensor.mT.contiguous())
-                _, block_index, _, _ = name.split(".")
-                model.block[int(block_index)].mlp.mlp2_weight_mx = scales
-                param.data.copy_(loaded_tensor.storage.data)
-
-            elif "gate" in name and loaded_tensor.ndim == 2:
-                loaded_tensor = loaded_tensor.mT.contiguous()
-                param.data.copy_(loaded_tensor)
-
-            else:
-                param.data.copy_(loaded_tensor)
+                else:
+                    param.data.copy_(loaded_tensor)
 
         # NOTE: Required to avoid OOM errors
         torch.cuda.empty_cache()

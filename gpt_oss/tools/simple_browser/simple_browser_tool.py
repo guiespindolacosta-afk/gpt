@@ -10,7 +10,6 @@ from urllib.parse import quote, unquote
 
 import pydantic
 import structlog
-import tiktoken
 from aiohttp import ClientSession
 from openai_harmony import (
     Author,
@@ -31,6 +30,11 @@ from .backend import (
     maybe_truncate,
 )
 from .page_contents import Extract, PageContents
+from ..browser_tokenization import (
+    Tokens,
+    get_tokens,
+    token_vocabulary_lengths as _tiktoken_vocabulary_lengths,
+)
 
 logger = structlog.stdlib.get_logger(component=__name__)
 
@@ -75,39 +79,10 @@ def function_the_model_can_call(
 
 
 @functools.cache
-def _tiktoken_vocabulary_lengths(enc_name: str) -> list[int]:
-    encoding = tiktoken.get_encoding(enc_name)
-    results = []
-    for i in range(encoding.n_vocab):
-        try:
-            results.append(len(encoding.decode([i])))
-        except Exception as e:
-            results.append(1)
-    return results
-
-
-@dataclasses.dataclass(frozen=True)
-class Tokens:
-    tokens: list[int]
-    tok2idx: list[int]  # Offsets = running sum of lengths.
-
-
-@functools.cache
 def max_chars_per_token(enc_name: str) -> int:
     """Typical value is 128, but let's be safe."""
     tok_lens = _tiktoken_vocabulary_lengths(enc_name)
     return max(tok_lens)
-
-
-def get_tokens(text: str, enc_name: str) -> Tokens:
-    encoding = tiktoken.get_encoding(enc_name)
-    tokens = encoding.encode(text, disallowed_special=())
-    _vocabulary_lengths = _tiktoken_vocabulary_lengths(enc_name)
-    tok2idx = [0] + list(itertools.accumulate(_vocabulary_lengths[i] for i in tokens))[
-        :-1
-    ]
-    result = Tokens(tokens=tokens, tok2idx=tok2idx)
-    return result
 
 
 def get_end_loc(
