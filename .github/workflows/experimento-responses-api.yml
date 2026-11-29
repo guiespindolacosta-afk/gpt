@@ -1,0 +1,83 @@
+name: Experimento Responses API
+
+# Etapa 2 do estudos/roteiro.md, para rodar pelo celular: sobe a Responses API
+# com o backend stub, manda a mesma mensagem com stream ligado, mostra a lista
+# de eventos de saída e roda tests/test_api_endpoints.py.
+# Para rodar: aba Actions > Experimento Responses API > Run workflow.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mensagem:
+        description: "Mensagem enviada ao servidor"
+        required: false
+        default: "oi"
+  pull_request:
+    paths:
+      - ".github/workflows/experimento-responses-api.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  eventos:
+    name: Eventos de saída com o stub
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - name: Set up Python
+        uses: actions/setup-python@7f4fc3e22c37d6ff65e88745f38bd3157c663f7c # v4
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        run: python -m pip install --upgrade uv
+
+      - name: Install dependencies
+        run: uv sync --extra test
+
+      - name: Start the stub server
+        run: |
+          nohup uv run --no-sync python -m gpt_oss.responses_api.serve \
+            --inference-backend stub --port 8000 > server.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -s -o /dev/null http://localhost:8000/; then exit 0; fi
+            sleep 1
+          done
+          echo "O servidor não subiu em 60 segundos."
+          cat server.log
+          exit 1
+
+      - name: Send the message with stream on
+        env:
+          MENSAGEM: ${{ github.event.inputs.mensagem || 'oi' }}
+        run: |
+          body=$(jq -n --arg m "$MENSAGEM" '{input: $m, stream: true}')
+          echo "Mensagem enviada: $MENSAGEM"
+          curl -s -N -X POST http://localhost:8000/v1/responses \
+            -H 'content-type: application/json' -d "$body" > events.txt
+
+      - name: Show the output events
+        run: |
+          echo "===== Eventos, na ordem (número, tipo, item) ====="
+          grep '^data: ' events.txt | sed 's/^data: //' \
+            | jq -r '[.sequence_number, .type, (.output_index // "" | tostring), (.item.type // .part.type // "")] | @tsv'
+          echo
+          echo "===== Quantos eventos de cada tipo ====="
+          grep '^event: ' events.txt | sed 's/^event: //' | sort | uniq -c
+          echo
+          echo "===== Texto juntando os deltas de output_text ====="
+          grep '^data: ' events.txt | sed 's/^data: //' \
+            | jq -rj 'select(.type == "response.output_text.delta") | .delta'
+          echo
+          echo
+          echo "===== Último evento (response.completed) ====="
+          grep '^data: ' events.txt | tail -n 1 | sed 's/^data: //' | jq .
+
+      - name: Run the endpoint tests
+        run: uv run --no-sync pytest tests/test_api_endpoints.py -q

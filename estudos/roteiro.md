@@ -48,6 +48,8 @@ O modelo só entende conversas no formato Harmony: mensagens com papel e canal (
 
 - **Ler:** [`gpt_oss/responses_api/api_server.py`](../gpt_oss/responses_api/api_server.py) e [`serve.py`](../gpt_oss/responses_api/serve.py). Depois um backend simples, como [`inference/stub.py`](../gpt_oss/responses_api/inference/stub.py) ou [`inference/ollama.py`](../gpt_oss/responses_api/inference/ollama.py).
 - **Rodar:** [`tests/test_api_endpoints.py`](../tests/test_api_endpoints.py) com `uv run pytest tests/test_api_endpoints.py -q`.
+
+  Pelo celular, rode o workflow **Experimento Responses API** em Actions > Run workflow, que mostra os eventos de saída com streaming e roda esses testes.
 - **Anotar:** o caminho de uma requisição, da entrada HTTP até os eventos de saída.
 
 ## 3. Ferramentas `browser` e `python`
