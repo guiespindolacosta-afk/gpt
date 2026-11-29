@@ -26,6 +26,7 @@ Acrescente uma linha por experimento. Se ele tiver arquivos, crie uma subpasta c
 | --- | --- | --- | --- |
 | 2026-11-29 | Etapa 1 do roteiro: ver o prompt Harmony montado com o servidor `stub` | Prompt e resposta capturados no GitHub Actions; registro feito pelo Claude, a revisar | [formato-harmony](./formato-harmony/README.md) |
 | 2026-11-29 | Etapa 2 do roteiro: caminho de uma requisição na Responses API, da entrada HTTP aos eventos | 41 eventos capturados com streaming no GitHub Actions e 22 testes passando; registro feito pelo Claude, a revisar | [responses-api](./responses-api/README.md) |
+| 2026-11-29 | Etapa 3 do roteiro: como o modelo chama o `browser` e o `python` e como o resultado volta para a conversa | Chamadas e resultados capturados no GitHub Actions com modelo roteirizado, `python` no Docker e 12 testes passando; registro feito pelo Claude, a revisar | [ferramentas](./ferramentas/README.md) |
 
 ## Trazer atualizações do projeto original
 

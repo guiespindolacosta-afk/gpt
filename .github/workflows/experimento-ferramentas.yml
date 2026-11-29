@@ -1,0 +1,50 @@
+name: Experimento Ferramentas
+
+# Etapa 3 do estudos/roteiro.md, para rodar pelo celular: sobe a Responses API
+# com um modelo roteirizado que chama o browser (com um backend local, sem chave
+# de API) e o python (no Docker), e mostra como o resultado de cada ferramenta
+# volta para os tokens da conversa. Depois roda tests/gpt_oss/tools.
+# Para rodar: aba Actions > Experimento Ferramentas > Run workflow.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/experimento-ferramentas.yml"
+      - "estudos/ferramentas/experimento_ferramentas.py"
+
+permissions:
+  contents: read
+
+jobs:
+  ferramentas:
+    name: Chamadas de ferramenta com modelo roteirizado
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - name: Set up Python
+        uses: actions/setup-python@7f4fc3e22c37d6ff65e88745f38bd3157c663f7c # v4
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        run: python -m pip install --upgrade uv
+
+      - name: Install dependencies
+        run: uv sync --extra test
+
+      - name: Pull the Docker image used by the python tool
+        run: docker pull python:3.11
+
+      - name: Run the tool experiment
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: uv run --no-sync python estudos/ferramentas/experimento_ferramentas.py
+
+      - name: Run the tool tests
+        run: uv run --no-sync pytest tests/gpt_oss/tools -q

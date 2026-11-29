@@ -56,6 +56,8 @@ O modelo só entende conversas no formato Harmony: mensagens com papel e canal (
 
 - **Ler:** [`gpt_oss/tools/tool.py`](../gpt_oss/tools/tool.py), depois [`simple_browser/`](../gpt_oss/tools/simple_browser) e [`python_docker/`](../gpt_oss/tools/python_docker).
 - **Rodar:** `uv run pytest tests/gpt_oss/tools -q`. Uma busca real exige chave do You.com ou do Exa. A ferramenta `python` exige Docker.
+
+  Pelo celular, rode o workflow **Experimento Ferramentas** em Actions > Run workflow, que mostra uma chamada a cada ferramenta e o resultado voltando para os tokens, sem chave de API.
 - **Anotar:** como o modelo chama uma ferramenta e como o resultado volta para a conversa.
 
 ## 4. Modelo real em escala pequena
