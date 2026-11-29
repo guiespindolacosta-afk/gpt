@@ -53,3 +53,34 @@ jobs:
 
       - name: Check JSON/TOML syntax and MCP parity
         run: python .github/scripts/validate_config.py
+
+  validate-skills:
+    name: Validate Codex study skills
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@7f4fc3e22c37d6ff65e88745f38bd3157c663f7c # v4
+        with:
+          python-version: "3.12"
+
+      - name: Install isolated validator dependency
+        run: |
+          python -m venv "$RUNNER_TEMP/codex-skill-venv"
+          "$RUNNER_TEMP/codex-skill-venv/bin/python" -m pip install --only-binary=:all: -r estudos/codex/scripts/requirements.txt
+
+      - name: Validate study skills and run unit tests
+        working-directory: estudos/codex
+        run: |
+          validator_python="$RUNNER_TEMP/codex-skill-venv/bin/python"
+          "$validator_python" -c "import yaml"
+          "$validator_python" scripts/quick_validate.py skills/skill-creator
+          "$validator_python" scripts/quick_validate.py skills/review-agent
+          "$validator_python" -m unittest discover -v -s scripts -p 'test_*.py'
