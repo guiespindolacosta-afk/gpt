@@ -2,6 +2,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
+try:
+    import yaml  # noqa: F401
+except ModuleNotFoundError as exc:
+    if exc.name != "yaml":
+        raise
+    raise unittest.SkipTest("Optional skill validation requires scripts/requirements.txt") from exc
+
 from quick_validate import validate_skill
 
 
