@@ -34,5 +34,6 @@ https://app.notion.com/p/418d0d90dabf81678935e234b8d2961c
 ## Trabalho
 
 - Mantenha as mudanças pequenas e em branches próprias; não faça push direto na `main`.
-- Para documentação atualizada de bibliotecas, use o servidor MCP `context7`.
+- Para dúvidas ou mudanças relativas à OpenAI API, Codex, ChatGPT ou plugins, consulte `openaiDeveloperDocs` quando disponível; se indisponível, use a documentação oficial em `developers.openai.com` ou `learn.chatgpt.com`. Para bibliotecas de terceiros, use `context7`. Não envie dados pessoais, clínicos ou segredos nas consultas.
+- Para tarefas de configuração, diagnóstico, criação/revisão de skills ou integração SDK do Codex, consulte apenas a seção pertinente de [estudos/codex/README.md](estudos/codex/README.md) e suas referências. Não carregue o kit em toda sessão. As skills de estudo não são instaladas automaticamente; as pessoais continuam canônicas no Notion.
 - Servidor MCP `github` (remoto oficial, `api.githubcopilot.com/mcp/`): o token vem da variável de ambiente `GITHUB_PAT` (PAT com escopo mínimo); nunca grave o token no repositório. Sem a variável, o servidor não conecta. Para só leitura, use a URL terminada em `/readonly`.
