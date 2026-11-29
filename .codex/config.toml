@@ -11,3 +11,9 @@ url = "https://mcp.canva.com/mcp"
 
 [mcp_servers.context7]
 url = "https://mcp.context7.com/mcp"
+
+# GitHub MCP oficial (remoto). O token vem da variável de ambiente GITHUB_PAT;
+# nunca grave o token neste arquivo.
+[mcp_servers.github]
+url = "https://api.githubcopilot.com/mcp/"
+bearer_token_env_var = "GITHUB_PAT"
