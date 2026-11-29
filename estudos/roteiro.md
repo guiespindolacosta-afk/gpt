@@ -1,0 +1,73 @@
+# Roteiro de estudo
+
+Ordem sugerida para entender o gpt-oss pelo código, do mais leve ao mais pesado. Cada etapa diz o que ler, o que rodar e onde anotar.
+
+## Antes de começar
+
+```bash
+uv sync --extra test
+```
+
+```bash
+uv run pytest -q
+```
+
+Os testes rodam sem GPU e sem baixar o modelo.
+
+## 1. Formato Harmony
+
+O modelo só entende conversas no formato Harmony: mensagens com papel e canal (`analysis`, `commentary`, `final`).
+
+- **Ler:** o [guia do Harmony](https://cookbook.openai.com/articles/openai-harmony) e a seção "Harmony format & tools" do [README](../README.md#harmony-format--tools).
+- **Rodar:** o servidor com o backend `stub`, que devolve uma resposta fixa sem carregar modelo:
+
+  ```bash
+  uv run python -m gpt_oss.responses_api.serve --inference-backend stub --port 8000
+  ```
+
+  Em outro terminal:
+
+  ```bash
+  curl -s -X POST localhost:8000/v1/responses -H 'content-type: application/json' -d '{"input":"oi"}'
+  ```
+
+  O terminal do servidor mostra o prompt Harmony montado a partir da sua mensagem. A resposta é sempre a mesma ("2 + 2 = 4"), porque o `stub` usa tokens fixos.
+- **Anotar:** como a sua mensagem virou tokens com `<|start|>`, `<|channel|>` e `<|end|>`.
+
+## 2. Servidor da Responses API
+
+- **Ler:** [`gpt_oss/responses_api/api_server.py`](../gpt_oss/responses_api/api_server.py) e [`serve.py`](../gpt_oss/responses_api/serve.py). Depois um backend simples, como [`inference/stub.py`](../gpt_oss/responses_api/inference/stub.py) ou [`inference/ollama.py`](../gpt_oss/responses_api/inference/ollama.py).
+- **Rodar:** [`tests/test_api_endpoints.py`](../tests/test_api_endpoints.py) com `uv run pytest tests/test_api_endpoints.py -q`.
+- **Anotar:** o caminho de uma requisição, da entrada HTTP até os eventos de saída.
+
+## 3. Ferramentas `browser` e `python`
+
+- **Ler:** [`gpt_oss/tools/tool.py`](../gpt_oss/tools/tool.py), depois [`simple_browser/`](../gpt_oss/tools/simple_browser) e [`python_docker/`](../gpt_oss/tools/python_docker).
+- **Rodar:** `uv run pytest tests/gpt_oss/tools -q`. Uma busca real exige chave do You.com ou do Exa. A ferramenta `python` exige Docker.
+- **Anotar:** como o modelo chama uma ferramenta e como o resultado volta para a conversa.
+
+## 4. Modelo real em escala pequena
+
+O `gpt-oss-20b` roda em computador pessoal com Ollama ou LM Studio. Confira a memória exigida antes de baixar.
+
+- **Ler:** as seções [Ollama](../README.md#ollama) e [LM Studio](../README.md#lm-studio) do README.
+- **Rodar:** a Responses API com `--inference-backend ollama`, depois de baixar o modelo no Ollama.
+- **Anotar:** diferenças entre a resposta do `stub` e a do modelo real.
+
+## 5. Arquitetura do modelo
+
+- **Ler:** [`gpt_oss/torch/model.py`](../gpt_oss/torch/model.py), a implementação de referência, escrita para ser legível. Depois compare com [`gpt_oss/triton/model.py`](../gpt_oss/triton/model.py) e [`moe.py`](../gpt_oss/triton/moe.py).
+- **Rodar:** nada localmente. A versão `torch` pede pelo menos 4× H100. Leia o código sem executar.
+- **Anotar:** atenção, mixture of experts (MoE, em que cada token usa só parte dos pesos) e formato de precisão MXFP4 (seção "Precision format" do README).
+
+## O que roda sem GPU
+
+| Item | Roda sem GPU? | Observação |
+| --- | --- | --- |
+| Testes (`pytest`) | Sim | Usados no CI |
+| Responses API com `stub` | Sim | Resposta fixa, sem modelo |
+| Responses API com `ollama` | Depende | Precisa do `gpt-oss-20b` no Ollama e de memória suficiente |
+| Ferramenta `browser` | Sim | Precisa de chave da API de busca |
+| Ferramenta `python` | Sim | Precisa de Docker |
+| Implementações `torch` e `triton` | Não | GPU NVIDIA; `torch` pede 4× H100 |
+| Implementação `metal` | Não | Só Apple Silicon |
