@@ -1,11 +1,11 @@
-# Codex — kit de estudo (não instalado)
+# Codex — kit de estudo (skills não instaladas)
 
 Revisão upstream: [0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2](https://github.com/openai/codex/commit/0c28cdec2bf05c19938a6fe58a251d1cfc1b4eb2), consultada em 29/11/2026. Não é uma cópia do runtime do Codex. O projeto continua sendo uma cópia de estudo do gpt-oss.
 
 - [Referências técnicas](references.md) e [manifesto de fontes](upstream-sources.json).
 - [Skill creator](skills/skill-creator/SKILL.md) e [Review agent](skills/review-agent/SKILL.md): adaptações para leitura explícita, fora das pastas de descoberta automática. Não substituem as skills nativas nem a versão canônica pessoal no Notion.
-- [Validação local](scripts/README.md): verificação estrutural, sem executar instruções das skills.
-- [MCP de documentação](configuration/README.md): avaliação e configuração opcional, não aplicada.
+- [Validação local e CI](scripts/README.md): verificação estrutural, sem executar instruções das skills.
+- [MCP de documentação](configuration/README.md): configuração de projeto compartilhada; conexão real depende do cliente. [Avaliação do plugin Developers](configuration/openai-developers-plugin.md).
 - [Exemplos SDK](sdk-examples/README.md): execução manual em ambiente descartável, nunca em CI automaticamente.
 
 ## Segurança e licença
