@@ -12,7 +12,15 @@ uv sync --extra test
 uv run pytest -q
 ```
 
-Os testes rodam sem GPU e sem baixar o modelo.
+Os testes rodam sem GPU e sem baixar o modelo, mas a primeira execução precisa de internet. A biblioteca `openai_harmony` baixa o vocabulário do tokenizador (`o200k_base.tiktoken`) e o guarda na pasta temporária do sistema, em `tiktoken-rs-cache`. Sem internet e sem esse arquivo, os testes param com `HarmonyError: error downloading or loading vocab file`.
+
+Para rodar offline depois, guarde o vocabulário numa pasta fixa, que não some quando o computador reinicia. Defina a pasta antes da primeira execução, ainda com internet:
+
+```bash
+export TIKTOKEN_RS_CACHE_DIR="$HOME/.cache/tiktoken-rs"
+```
+
+Outra opção é baixar o `o200k_base.tiktoken` manualmente e apontar `TIKTOKEN_ENCODINGS_BASE` para a pasta onde ele está. Com essa variável, a biblioteca lê o arquivo local e não tenta baixar.
 
 ## 1. Formato Harmony
 
@@ -64,7 +72,7 @@ O `gpt-oss-20b` roda em computador pessoal com Ollama ou LM Studio. Confira a me
 
 | Item | Roda sem GPU? | Observação |
 | --- | --- | --- |
-| Testes (`pytest`) | Sim | Usados no CI |
+| Testes (`pytest`) | Sim | Usados no CI; a primeira execução baixa o vocabulário do Harmony |
 | Responses API com `stub` | Sim | Resposta fixa, sem modelo |
 | Responses API com `ollama` | Depende | Precisa do `gpt-oss-20b` no Ollama e de memória suficiente |
 | Ferramenta `browser` | Sim | Precisa de chave da API de busca |
