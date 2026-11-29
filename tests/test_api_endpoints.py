@@ -1,8 +1,6 @@
-import pytest
 import json
-import asyncio
 from fastapi import status
-from unittest.mock import patch, MagicMock, AsyncMock
+from unittest.mock import patch
 
 
 class TestResponsesEndpoint:
@@ -16,7 +14,7 @@ class TestResponsesEndpoint:
         assert data["model"] == sample_request_data["model"]
     
     def test_response_with_high_reasoning(self, api_client, sample_request_data):
-        sample_request_data["reasoning_effort"] = "high"
+        sample_request_data["reasoning"]["effort"] = "high"
         response = api_client.post("/v1/responses", json=sample_request_data)
         assert response.status_code == status.HTTP_200_OK
         data = response.json()
@@ -24,7 +22,7 @@ class TestResponsesEndpoint:
         assert data["status"] == "completed"
     
     def test_response_with_medium_reasoning(self, api_client, sample_request_data):
-        sample_request_data["reasoning_effort"] = "medium"
+        sample_request_data["reasoning"]["effort"] = "medium"
         response = api_client.post("/v1/responses", json=sample_request_data)
         assert response.status_code == status.HTTP_200_OK
         data = response.json()
@@ -51,6 +49,36 @@ class TestResponsesEndpoint:
         response = api_client.post("/v1/responses", json=sample_request_data)
         assert response.status_code == status.HTTP_200_OK
     
+    def test_tools_can_be_null_when_instructions_are_provided(
+        self, api_client, sample_request_data
+    ):
+        sample_request_data["instructions"] = "Answer concisely."
+        sample_request_data["tools"] = None
+
+        response = api_client.post("/v1/responses", json=sample_request_data)
+
+        assert response.status_code == status.HTTP_200_OK
+
+    def test_tool_choice_none_disables_builtin_tools(
+        self, api_client, sample_request_data
+    ):
+        sample_request_data["tools"] = [
+            {"type": "browser_search"},
+            {"type": "code_interpreter"},
+        ]
+        sample_request_data["tool_choice"] = "none"
+
+        with (
+            patch("gpt_oss.responses_api.api_server.SimpleBrowserTool") as browser,
+            patch("gpt_oss.responses_api.api_server.PythonTool") as python,
+        ):
+            response = api_client.post("/v1/responses", json=sample_request_data)
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.json()["tool_choice"] == "none"
+        browser.assert_not_called()
+        python.assert_not_called()
+
     def test_response_with_custom_temperature(self, api_client, sample_request_data):
         for temp in [0.0, 0.5, 1.0, 1.5, 2.0]:
             sample_request_data["temperature"] = temp
@@ -72,28 +100,10 @@ class TestResponsesEndpoint:
                         break
 
 
-class TestResponsesWithSession:
-    
-    def test_response_with_session_id(self, api_client, sample_request_data):
-        session_id = "test-session-123"
-        sample_request_data["session_id"] = session_id
-        
-        # First request
-        response1 = api_client.post("/v1/responses", json=sample_request_data)
-        assert response1.status_code == status.HTTP_200_OK
-        data1 = response1.json()
-        
-        # Second request with same session
-        sample_request_data["input"] = "Follow up question"
-        response2 = api_client.post("/v1/responses", json=sample_request_data)
-        assert response2.status_code == status.HTTP_200_OK
-        data2 = response2.json()
-        
-        # Should have different response IDs
-        assert data1["id"] != data2["id"]
-    
+class TestResponseContinuation:
+
     def test_response_continuation(self, api_client, sample_request_data):
-        # Create initial response
+        sample_request_data["store"] = True
         response1 = api_client.post("/v1/responses", json=sample_request_data)
         assert response1.status_code == status.HTTP_200_OK
         data1 = response1.json()
@@ -102,11 +112,14 @@ class TestResponsesWithSession:
         # Continue the response
         continuation_request = {
             "model": sample_request_data["model"],
-            "response_id": response_id,
-            "input": "Continue the previous thought"
+            "previous_response_id": response_id,
+            "input": "Continue the previous thought",
         }
         response2 = api_client.post("/v1/responses", json=continuation_request)
         assert response2.status_code == status.HTTP_200_OK
+        data2 = response2.json()
+        assert data2["id"] != response_id
+        assert data2["previous_response_id"] == response_id
 
 
 class TestErrorHandling:
@@ -117,10 +130,9 @@ class TestErrorHandling:
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
     
     def test_invalid_reasoning_effort(self, api_client, sample_request_data):
-        sample_request_data["reasoning_effort"] = "invalid"
+        sample_request_data["reasoning"] = {"effort": "invalid"}
         response = api_client.post("/v1/responses", json=sample_request_data)
-        # May handle gracefully or return error
-        assert response.status_code in [status.HTTP_200_OK, status.HTTP_422_UNPROCESSABLE_ENTITY]
+        assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
     
     def test_malformed_json(self, api_client):
         response = api_client.post(
