@@ -122,9 +122,9 @@ class RotaryEmbedding(torch.nn.Module):
 
         return concentration, inv_freq
 
-    def _compute_cos_sin(self, num_tokens: int):
+    def _compute_cos_sin(self, start: int, num_tokens: int):
         concentration, inv_freq = self._compute_concentration_and_inv_freq()
-        t = torch.arange(num_tokens, dtype=torch.float32, device=self.device)
+        t = torch.arange(start, start + num_tokens, dtype=torch.float32, device=self.device)
         freqs = torch.einsum("i,j->ij", t, inv_freq)
         cos = freqs.cos() * concentration
         sin = freqs.sin() * concentration
@@ -134,9 +134,10 @@ class RotaryEmbedding(torch.nn.Module):
         self,
         query: torch.Tensor,
         key: torch.Tensor,
+        start: int = 0,
     ) -> tuple[torch.Tensor, torch.Tensor]:
         num_tokens = query.shape[0]
-        cos, sin = self._compute_cos_sin(num_tokens)
+        cos, sin = self._compute_cos_sin(start, num_tokens)
 
         query_shape = query.shape
         query = query.view(num_tokens, -1, self.head_dim)
@@ -150,27 +151,61 @@ class RotaryEmbedding(torch.nn.Module):
         return query, key
 
 
-def sdpa(Q, K, V, S, sm_scale, sliding_window=0):
+class KVCache:
+    def __init__(self):
+        self.key = None
+        self.value = None
+        self.length = 0
+
+    def extend(self, key: torch.Tensor, value: torch.Tensor):
+        required_length = self.length + key.shape[0]
+        capacity = 0 if self.key is None else self.key.shape[0]
+        if required_length > capacity:
+            new_capacity = max(required_length, max(16, capacity * 2))
+            new_key = torch.empty(
+                (new_capacity, *key.shape[1:]), dtype=key.dtype, device=key.device
+            )
+            new_value = torch.empty(
+                (new_capacity, *value.shape[1:]), dtype=value.dtype, device=value.device
+            )
+            if self.length:
+                new_key[: self.length].copy_(self.key[: self.length])
+                new_value[: self.length].copy_(self.value[: self.length])
+            self.key = new_key
+            self.value = new_value
+
+        self.key[self.length : required_length].copy_(key)
+        self.value[self.length : required_length].copy_(value)
+        self.length = required_length
+        return self.key[:required_length], self.value[:required_length]
+
+
+def sdpa(Q, K, V, S, sm_scale, sliding_window=0, query_offset=0):
     # sliding_window == 0 means no sliding window
-    n_tokens, n_heads, q_mult, d_head = Q.shape
-    assert K.shape == (n_tokens, n_heads, d_head)
-    assert V.shape == (n_tokens, n_heads, d_head)
+    n_queries, n_heads, q_mult, d_head = Q.shape
+    n_keys = K.shape[0]
+    assert K.shape[1:] == (n_heads, d_head)
+    assert V.shape == K.shape
     K = K[:, :, None, :].expand(-1, -1, q_mult, -1)
     V = V[:, :, None, :].expand(-1, -1, q_mult, -1)
-    S = S.reshape(n_heads, q_mult, 1, 1).expand(-1, -1, n_tokens, -1)
-    mask = torch.triu(Q.new_full((n_tokens, n_tokens), -float("inf")), diagonal=1)
+    S = S.reshape(n_heads, q_mult, 1, 1).expand(-1, -1, n_queries, -1)
+
+    query_positions = torch.arange(
+        query_offset, query_offset + n_queries, device=Q.device
+    )
+    key_positions = torch.arange(n_keys, device=Q.device)
+    mask = key_positions[None, :] > query_positions[:, None]
     if sliding_window > 0:
-        mask += torch.tril(
-            mask.new_full((n_tokens, n_tokens), -float("inf")), diagonal=-sliding_window
-        )
+        mask |= key_positions[None, :] <= query_positions[:, None] - sliding_window
+
     QK = torch.einsum("qhmd,khmd->hmqk", Q, K)
     QK *= sm_scale
-    QK += mask[None, None, :, :]
+    QK.masked_fill_(mask[None, None, :, :], -float("inf"))
     QK = torch.cat([QK, S], dim=-1)
     W = torch.softmax(QK, dim=-1)
     W = W[..., :-1]
     attn = torch.einsum("hmqk,khmd->qhmd", W, V)
-    return attn.reshape(n_tokens, -1)
+    return attn.reshape(n_queries, -1)
 
 
 class AttentionBlock(torch.nn.Module):
@@ -214,7 +249,7 @@ class AttentionBlock(torch.nn.Module):
             device=device,
         )
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
+    def forward(self, x: torch.Tensor, cache: KVCache | None = None) -> torch.Tensor:
         t = self.norm(x)
         qkv = self.qkv(t)
         q = qkv[:, : self.num_attention_heads * self.head_dim].contiguous()
@@ -239,8 +274,22 @@ class AttentionBlock(torch.nn.Module):
         )
         k = k.view(-1, self.num_key_value_heads, self.head_dim)
         v = v.view(-1, self.num_key_value_heads, self.head_dim)
-        q, k = self.rope(q, k)
-        t = sdpa(q, k, v, self.sinks, self.sm_scale, self.sliding_window)
+        if cache is None:
+            query_offset = 0
+            q, k = self.rope(q, k)
+        else:
+            query_offset = cache.length
+            q, k = self.rope(q, k, start=query_offset)
+            k, v = cache.extend(k, v)
+        t = sdpa(
+            q,
+            k,
+            v,
+            self.sinks,
+            self.sm_scale,
+            self.sliding_window,
+            query_offset=query_offset,
+        )
         t = self.out(t)
         t = x + t
         return t
@@ -348,8 +397,10 @@ class TransformerBlock(torch.nn.Module):
         self.attn = AttentionBlock(config, layer_idx, device)
         self.mlp = MLPBlock(config, device)
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        x = self.attn(x)
+    def forward(
+        self, x: torch.Tensor, cache: KVCache | None = None
+    ) -> torch.Tensor:
+        x = self.attn(x, cache=cache)
         x = self.mlp(x)
         return x
 
@@ -379,10 +430,15 @@ class Transformer(torch.nn.Module):
             dtype=torch.bfloat16,
         )
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
+    def forward(
+        self, x: torch.Tensor, caches: list[KVCache] | None = None
+    ) -> torch.Tensor:
         x = self.embedding(x)
-        for block in self.block:
-            x = block(x)
+        if caches is not None and len(caches) != len(self.block):
+            raise ValueError("Expected one KV cache per transformer block")
+        for index, block in enumerate(self.block):
+            cache = None if caches is None else caches[index]
+            x = block(x, cache=cache)
         x = self.norm(x)
         x = self.unembedding(x)
         return x
@@ -410,33 +466,32 @@ class Transformer(torch.nn.Module):
         world_size = dist.get_world_size() if dist.is_initialized() else 1
         per_rank_intermediate_size = config.intermediate_size // world_size
 
-        checkpoint = Checkpoint(path, device)
+        with Checkpoint(path, device) as checkpoint:
+            for name, param in model.named_parameters():
+                loaded_tensor = checkpoint.get(name)
 
-        for name, param in model.named_parameters():
-            loaded_tensor = checkpoint.get(name)
-
-            # Note: it would be more efficient to do sharding before upcasting from MXFP4,
-            # but for simplicity we do it after.
-            if "mlp1" in name:  # both weight and bias
-                loaded_tensor = loaded_tensor[
-                    :,
-                    my_rank * 2
-                    * per_rank_intermediate_size : (my_rank + 1) * 2
-                    * per_rank_intermediate_size,
-                    ...,
-                ]
-            elif "mlp2_weight" in name:  # only weight
-                loaded_tensor = loaded_tensor[
-                    ...,
-                    my_rank
-                    * per_rank_intermediate_size : (my_rank + 1)
-                    * per_rank_intermediate_size,
-                ]
-            try:
-                param.data.copy_(loaded_tensor)
-            except:
-                print(f"{name=} {param.data.shape=} {loaded_tensor.shape=}")
-                raise
+                # Note: it would be more efficient to do sharding before upcasting from MXFP4,
+                # but for simplicity we do it after.
+                if "mlp1" in name:  # both weight and bias
+                    loaded_tensor = loaded_tensor[
+                        :,
+                        my_rank * 2
+                        * per_rank_intermediate_size : (my_rank + 1) * 2
+                        * per_rank_intermediate_size,
+                        ...,
+                    ]
+                elif "mlp2_weight" in name:  # only weight
+                    loaded_tensor = loaded_tensor[
+                        ...,
+                        my_rank
+                        * per_rank_intermediate_size : (my_rank + 1)
+                        * per_rank_intermediate_size,
+                    ]
+                try:
+                    param.data.copy_(loaded_tensor)
+                except:
+                    print(f"{name=} {param.data.shape=} {loaded_tensor.shape=}")
+                    raise
 
         return model
 
@@ -454,16 +509,19 @@ class TokenGenerator:
                  temperature: float = 1.0,
                  max_tokens: int = 0,
                  return_logprobs: bool = False):
-        tokens = list(prompt_tokens)
+        if max_tokens < 0:
+            return
+
+        caches = [KVCache() for _ in self.model.block]
+        prompt = torch.as_tensor(prompt_tokens, dtype=torch.int32, device=self.device)
+        logits = self.model(prompt, caches=caches)[-1]
         num_generated_tokens = 0
         while max_tokens == 0 or num_generated_tokens < max_tokens:
-            logits = self.model(torch.as_tensor(tokens, dtype=torch.int32, device=self.device))[-1]
             if temperature == 0.0:
                 predicted_token = torch.argmax(logits, dim=-1).item()
             else:
                 probs = torch.softmax(logits * (1.0 / temperature), dim=-1)
                 predicted_token = torch.multinomial(probs, num_samples=1).item()
-            tokens.append(predicted_token)
             num_generated_tokens += 1
 
             if return_logprobs:
@@ -473,5 +531,12 @@ class TokenGenerator:
             else:
                 yield predicted_token
 
-            if predicted_token in stop_tokens:
+            if predicted_token in stop_tokens or (
+                max_tokens > 0 and num_generated_tokens >= max_tokens
+            ):
                 break
+
+            next_token = torch.tensor(
+                [predicted_token], dtype=torch.int32, device=self.device
+            )
+            logits = self.model(next_token, caches=caches)[-1]

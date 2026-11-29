@@ -1,5 +1,6 @@
 import math
 import os
+from contextlib import ExitStack
 
 import torch
 from safetensors import safe_open
@@ -33,21 +34,35 @@ class Checkpoint:
             else device.type + ":" + str(device.index)
         )
         self.device_str = device_str
+        self._stack = ExitStack()
+        self._files = {}
 
-        # Read from all files ending with .safetensors in the checkpoint directory
-        safetensor_files = [
-            os.path.join(path, fname)
-            for fname in os.listdir(path)
-            if fname.endswith(".safetensors")
-        ]
-        # Build a mapping from tensor name to (file, key)
-        tensor_name_to_file = {}
-        for safetensor_file in safetensor_files:
-            with safe_open(safetensor_file, framework="pt", device=device_str) as f:
-                for key in f.keys():
-                    tensor_name_to_file[key] = safetensor_file
+        try:
+            safetensor_files = [
+                os.path.join(path, fname)
+                for fname in os.listdir(path)
+                if fname.endswith(".safetensors")
+            ]
+            self.tensor_name_to_file = {}
+            for safetensor_file in safetensor_files:
+                handle = self._stack.enter_context(
+                    safe_open(safetensor_file, framework="pt", device=device_str)
+                )
+                self._files[safetensor_file] = handle
+                for key in handle.keys():
+                    self.tensor_name_to_file[key] = safetensor_file
+        except BaseException:
+            self.close()
+            raise
 
-        self.tensor_name_to_file = tensor_name_to_file
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        self.close()
+
+    def close(self):
+        self._stack.close()
 
     def get(self, name: str) -> torch.Tensor:
         match PARAM_NAME_MAP.get(name, name):
@@ -58,12 +73,9 @@ class Checkpoint:
                 # MoE biases and other weights
                 return self._get_tensor(tensor_name)
 
-    def _get_tensor(self, name: str) -> str:
+    def _get_tensor(self, name: str) -> torch.Tensor:
         assert name in self.tensor_name_to_file, f"Tensor {name} not found in checkpoint."
-        with safe_open(
-            self.tensor_name_to_file[name], framework="pt", device=self.device_str
-        ) as f:
-            return f.get_tensor(name)
+        return self._files[self.tensor_name_to_file[name]].get_tensor(name)
 
     def _get_mxfp4_tensor(
         self,

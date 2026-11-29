@@ -17,7 +17,9 @@ import lxml.etree
 import lxml.html
 import pydantic
 
-import tiktoken
+from ..browser_tokenization import (
+    token_vocabulary_lengths as _tiktoken_vocabulary_lengths,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -28,6 +30,8 @@ HTML_TAGS_SEQ_RE = re.compile(r"(?<=\w)((<[^>]*>)+)(?=\w)")
 WHITESPACE_ANCHOR_RE = re.compile(r"(【\@[^】]+】)(\s+)")
 EMPTY_LINE_RE = re.compile(r"^\s+$", flags=re.MULTILINE)
 EXTRA_NEWLINE_RE = re.compile(r"\n(\s*\n)+")
+SMP_RE = re.compile(r"[\U00010000-\U0001FFFF]", re.UNICODE)
+REPLACEMENTS = {"【": "〖", "】": "〗", "◼": "◾", "\u200b": ""}
 
 
 class Extract(pydantic.BaseModel):  # A search result snippet or a quotable extract
@@ -72,9 +76,12 @@ def get_domain(url: str) -> str:
     return urlparse(url).netloc
 
 
+SPECIAL_CHARS_RE = re.compile("(%s)" % "|".join(map(re.escape, REPLACEMENTS)))
+
+
 def multiple_replace(text: str, replacements: dict[str, str]) -> str:
     """Performs multiple string replacements using regex pass."""
-    regex = re.compile("(%s)" % "|".join(map(re.escape, replacements.keys())))
+    regex = re.compile("(%s)" % "|".join(map(re.escape, replacements)))
     return regex.sub(lambda mo: replacements[mo.group(1)], text)
 
 
@@ -89,13 +96,6 @@ def mark_lines(text: str) -> str:
     return numbered_text
 
 
-@functools.cache
-def _tiktoken_vocabulary_lengths(enc_name: str) -> list[int]:
-    """Gets the character lengths of all tokens in the specified TikToken vocabulary."""
-    encoding = tiktoken.get_encoding(enc_name)
-    return [len(encoding.decode([i])) for i in range(encoding.n_vocab)]
-
-
 def warmup_caches(enc_names: list[str]) -> None:
     """Warm up the cache by computing token length lists for the given TikToken encodings."""
     for _ in map(_tiktoken_vocabulary_lengths, enc_names):
@@ -104,15 +104,7 @@ def warmup_caches(enc_names: list[str]) -> None:
 
 def _replace_special_chars(text: str) -> str:
     """Replaces specific special characters with visually similar alternatives."""
-    replacements = {
-        "【": "〖",
-        "】": "〗",
-        "◼": "◾",
-        # "━": "─",
-        "\u200b": "",  # zero width space
-        # Note: not replacing †
-    }
-    return multiple_replace(text, replacements)
+    return SPECIAL_CHARS_RE.sub(lambda mo: REPLACEMENTS[mo.group(1)], text)
 
 
 def merge_whitespace(text: str) -> str:
@@ -217,8 +209,7 @@ def remove_unicode_smp(text: str) -> str:
 
     SMP characters are not supported by lxml.html processing.
     """
-    smp_pattern = re.compile(r"[\U00010000-\U0001FFFF]", re.UNICODE)
-    return smp_pattern.sub("", text)
+    return SMP_RE.sub("", text)
 
 
 def replace_node_with_text(node: lxml.html.HtmlElement, text: str) -> None:
