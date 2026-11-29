@@ -1,0 +1,190 @@
+{
+  "schema_version": 1,
+  "last_checked": "2026-11-29",
+  "purpose": "A machine-readable index of reusable agent skills and integrations for Notion, OpenAI, Claude, Gemini, and Google Workspace.",
+  "interoperability": {
+    "preferred_skill_format": "Agent Skills",
+    "format_repository": "https://github.com/agentskills/agentskills",
+    "entrypoint": "SKILL.md",
+    "note": "The shared format improves portability but does not install, enable, or grant access to a skill or service. Client-specific MCP, plugin, and CLI setup remains separate."
+  },
+  "clients": [
+    {
+      "id": "chatgpt",
+      "name": "ChatGPT",
+      "integration": "Connect the Notion MCP integration where available; provide a selected SKILL.md as context when native skill loading is unavailable.",
+      "automatic_skill_discovery": "not_assumed"
+    },
+    {
+      "id": "codex",
+      "name": "OpenAI Codex",
+      "integration": "Agent Skills and MCP; Codex plugins may bundle skills and service integrations.",
+      "automatic_skill_discovery": "client_and_installation_dependent"
+    },
+    {
+      "id": "claude-code",
+      "name": "Claude Code",
+      "integration": "Agent Skills, MCP, and Claude-specific plugins.",
+      "automatic_skill_discovery": "client_and_installation_dependent"
+    },
+    {
+      "id": "gemini-cli",
+      "name": "Gemini CLI",
+      "integration": "Agent Skills and MCP; Google Workspace CLI also publishes Gemini CLI integration.",
+      "automatic_skill_discovery": "client_and_installation_dependent"
+    },
+    {
+      "id": "google-workspace-cli",
+      "name": "Google Workspace CLI",
+      "integration": "CLI-specific skills require the CLI, Google authentication, and applicable API access.",
+      "automatic_skill_discovery": "cli_specific"
+    }
+  ],
+  "sources": [
+    {
+      "id": "agent-skills-standard",
+      "name": "Agent Skills specification",
+      "kind": "open_standard",
+      "maintainer": "Agent Skills",
+      "repository": "https://github.com/agentskills/agentskills",
+      "use": "Portable skill structure and SKILL.md conventions.",
+      "clients": ["codex", "claude-code", "gemini-cli"]
+    },
+    {
+      "id": "notion-cookbook-mcp-skills",
+      "name": "Notion Cookbook MCP client skills",
+      "kind": "official_skill_collection",
+      "maintainer": "Notion",
+      "repository": "https://github.com/makenotion/notion-cookbook",
+      "path": "skills/mcp-clients",
+      "use": "Notion workflows packaged as Agent Skills; requires a separately configured Notion MCP connection for live workspace access.",
+      "clients": ["chatgpt", "codex", "claude-code", "gemini-cli"],
+      "selected_skills": [
+        {
+          "id": "database-designer",
+          "name": "Database Designer",
+          "source": "https://github.com/makenotion/notion-cookbook/tree/main/skills/mcp-clients/database-designer"
+        },
+        {
+          "id": "knowledge-capture",
+          "name": "Knowledge Capture",
+          "source": "https://github.com/makenotion/notion-cookbook/tree/main/skills/mcp-clients/knowledge-capture"
+        },
+        {
+          "id": "meeting-prep",
+          "name": "Meeting Prep",
+          "source": "https://github.com/makenotion/notion-cookbook/tree/main/skills/mcp-clients/meeting-prep"
+        },
+        {
+          "id": "research-documentation",
+          "name": "Research Documentation",
+          "source": "https://github.com/makenotion/notion-cookbook/tree/main/skills/mcp-clients/research-documentation"
+        },
+        {
+          "id": "weekly-project-digest",
+          "name": "Weekly Project Digest",
+          "source": "https://github.com/makenotion/notion-cookbook/tree/main/skills/mcp-clients/weekly-project-digest"
+        }
+      ]
+    },
+    {
+      "id": "notion-mcp-server",
+      "name": "Notion MCP server",
+      "kind": "official_mcp_server",
+      "maintainer": "Notion",
+      "repository": "https://github.com/makenotion/notion-mcp-server",
+      "use": "Connects supported MCP clients to Notion APIs; configure and authorize separately.",
+      "clients": ["chatgpt", "codex", "claude-code", "gemini-cli"]
+    },
+    {
+      "id": "openai-codex-plugins",
+      "name": "OpenAI Codex plugins",
+      "kind": "official_plugin_collection",
+      "maintainer": "OpenAI",
+      "repository": "https://github.com/openai/plugins",
+      "path": "plugins",
+      "use": "Codex plugin examples, including a Notion plugin with skills and MCP integration.",
+      "clients": ["codex"],
+      "selected_items": [
+        {
+          "id": "notion",
+          "name": "Notion plugin",
+          "source": "https://github.com/openai/plugins/tree/main/plugins/notion"
+        }
+      ],
+      "deprecated_source": "https://github.com/openai/skills"
+    },
+    {
+      "id": "anthropic-agent-skills",
+      "name": "Anthropic skills",
+      "kind": "official_skill_collection",
+      "maintainer": "Anthropic",
+      "repository": "https://github.com/anthropics/skills",
+      "use": "Official examples and reference implementations for Claude skills.",
+      "clients": ["claude-code"]
+    },
+    {
+      "id": "google-agent-skills",
+      "name": "Google skills",
+      "kind": "official_skill_collection",
+      "maintainer": "Google",
+      "repository": "https://github.com/google/skills",
+      "use": "Skills and examples for Google products, Google Cloud, and Gemini APIs.",
+      "clients": ["gemini-cli"]
+    },
+    {
+      "id": "google-workspace-cli-skills",
+      "name": "Google Workspace CLI skills",
+      "kind": "community_cli_and_skill_collection",
+      "maintainer": "Google Workspace CLI community",
+      "repository": "https://github.com/googleworkspace/cli",
+      "path": "skills",
+      "documentation": "https://developers.google.com/workspace/guides/workspace-cli",
+      "use": "Workspace service workflows for Drive, Gmail, Calendar, Docs, and Sheets. The repository is community-maintained; the linked documentation describes Google's official CLI offering.",
+      "clients": ["gemini-cli", "google-workspace-cli"],
+      "requirements": ["Google Workspace CLI installed", "Google authentication", "Relevant Google API access"],
+      "selected_skills": [
+        {
+          "id": "gws-calendar",
+          "name": "Google Calendar",
+          "source": "https://github.com/googleworkspace/cli/tree/main/skills/gws-calendar"
+        },
+        {
+          "id": "gws-docs",
+          "name": "Google Docs",
+          "source": "https://github.com/googleworkspace/cli/tree/main/skills/gws-docs"
+        },
+        {
+          "id": "gws-drive",
+          "name": "Google Drive",
+          "source": "https://github.com/googleworkspace/cli/tree/main/skills/gws-drive"
+        },
+        {
+          "id": "gws-gmail",
+          "name": "Gmail",
+          "source": "https://github.com/googleworkspace/cli/tree/main/skills/gws-gmail"
+        },
+        {
+          "id": "gws-sheets",
+          "name": "Google Sheets",
+          "source": "https://github.com/googleworkspace/cli/tree/main/skills/gws-sheets"
+        }
+      ]
+    },
+    {
+      "id": "voltagent-awesome-agent-skills",
+      "name": "VoltAgent Awesome Agent Skills",
+      "kind": "community_discovery_index",
+      "maintainer": "VoltAgent",
+      "repository": "https://github.com/VoltAgent/awesome-agent-skills",
+      "use": "Discovery index only; prefer each skill's canonical upstream source before adoption.",
+      "clients": ["codex", "claude-code", "gemini-cli"]
+    }
+  ],
+  "adoption_policy": [
+    "Use this catalog as an index, not as proof that a skill is safe, current, compatible, or enabled.",
+    "Review each upstream SKILL.md, license, dependencies, and requested permissions before copying or installing it.",
+    "Keep service authentication and MCP configuration separate from skill instructions.",
+    "Prefer official upstream sources; clearly mark community-maintained repositories."
+  ]
+}
