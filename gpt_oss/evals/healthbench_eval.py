@@ -353,16 +353,15 @@ class HealthBenchEval(Eval):
                 "<<conversation>>", convo_str
             ).replace("<<rubric_item>>", str(rubric_item))
             messages: MessageList = [dict(content=grader_prompt, role="user")]
-            while True:
+            for _ in range(2):
                 sampler_response = self.grader_model(messages)
                 grading_response = sampler_response.response_text
                 grading_response_dict = parse_json_to_dict(grading_response)
-                if "criteria_met" in grading_response_dict:
-                    label = grading_response_dict["criteria_met"]
-                    if label is True or label is False:
-                        break
-                print("Grading failed due to bad JSON output, retrying...")
-            return grading_response_dict
+                if isinstance(grading_response_dict, dict) and isinstance(
+                    grading_response_dict.get("criteria_met"), bool
+                ):
+                    return grading_response_dict
+            raise RuntimeError("HealthBench grading failed after two invalid rubric responses")
 
         grading_response_list = report.map_with_progress(
             grade_rubric_item,
@@ -542,6 +541,7 @@ def physician_completions_main(
 
     grading_sampler = ChatCompletionsSampler(
         model="gpt-4.1-2025-04-14",
+        single_attempt=True,
         system_message=OPENAI_SYSTEM_MESSAGE_API,
         max_tokens=2048,
         base_url="https://api.openai.com/v1",

@@ -26,8 +26,12 @@ class ChatCompletionsSampler(SamplerBase):
         reasoning_model: bool = False,
         reasoning_effort: str | None = None,
         base_url: str = "http://localhost:8000/v1",
+        single_attempt: bool = False,
     ):
+        self.single_attempt = single_attempt
         self.client = OpenAI(base_url=base_url, timeout=24 * 60 * 60)
+        if single_attempt:
+            self.client = self.client.with_options(max_retries=0)
         self.model = model
         self.system_message = system_message
         self.temperature = temperature
@@ -76,6 +80,8 @@ class ChatCompletionsSampler(SamplerBase):
                     actual_queried_message_list=message_list,
                 )
             except openai.BadRequestError as e:
+                if self.single_attempt:
+                    raise
                 print("Bad Request Error", e)
                 return SamplerResponse(
                     response_text="No response (bad request).",
@@ -83,6 +89,8 @@ class ChatCompletionsSampler(SamplerBase):
                     actual_queried_message_list=message_list,
                 )
             except Exception as e:
+                if self.single_attempt:
+                    raise
                 exception_backoff = 2 ** trial  # exponential back off
                 print(
                     f"Rate limit exception so wait and retry {trial} after {exception_backoff} sec",
