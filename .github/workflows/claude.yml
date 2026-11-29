@@ -16,7 +16,7 @@ on:
   pull_request_review:
     types: [submitted]
   issues:
-    types: [opened, assigned]
+    types: [opened]
 
 # Uma execução por vez em cada issue/PR, para dois acionamentos seguidos não rodarem juntos.
 concurrency:
