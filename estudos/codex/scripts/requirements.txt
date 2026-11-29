@@ -1,0 +1,2 @@
+# Optional isolated dependency; PyYAML is MIT licensed.
+PyYAML==6.0.3
