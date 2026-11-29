@@ -21,7 +21,7 @@ Acrescente uma linha por experimento. Se ele tiver arquivos, crie uma subpasta c
 
 | Data | Objetivo | Resultado | Onde |
 | --- | --- | --- | --- |
-| | | | |
+| 2026-11-29 | Etapa 1 do roteiro: ver o prompt Harmony montado com o servidor `stub` | Prompt e resposta capturados no GitHub Actions; registro feito pelo Claude, a revisar | [formato-harmony](./formato-harmony/README.md) |
 
 ## Trazer atualizações do projeto original
 
