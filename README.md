@@ -19,6 +19,11 @@ O `gpt` é sua cópia de estudo do [gpt-oss da OpenAI](https://github.com/openai
 - **Quero rodar no meu computador.** Comece pelo modelo menor, `gpt-oss-20b`. Veja as opções [Ollama](#ollama) e [LM Studio](#lm-studio) abaixo. Confira os requisitos da opção escolhida antes de baixar o modelo.
 - **Quero estudar ou mexer no código.** Comece por [About this repository](#about-this-repository), que explica o que há em cada parte, e depois veja [Setup](#setup). Se estiver usando o Codex com este repositório, você pode pedir em português, por exemplo, “explique como o modelo é carregado” ou “proponha uma melhoria e abra um pull request”. Um pull request é onde você vê a mudança proposta antes de incorporá-la à versão principal.
 
+### Outros projetos de estudo
+
+- **Gemini em Go.** A referência para o SDK é o [googleapis/go-genai](https://github.com/googleapis/go-genai). A [cópia de estudo `guiesp`](https://github.com/guiespindolacosta-afk/guiesp) preserva o histórico. Seus ajustes ao protocolo dos agentes já constam no [AGENTS.md](./AGENTS.md) deste repositório.
+- **Notion.** O [exemplo oficial de sincronização](https://github.com/makenotion/notion-skills-github-sync) é a referência para esse projeto. A [alteração experimental para leitura em Markdown](./docs/reference/notion-markdown-api.patch) fica guardada aqui como referência, sem ativar sincronização. O [commit original](https://github.com/guiespindolacosta-afk/notion/commit/fd3668a49378307d6021a767eaeaef764b5d8180) foi feito sobre a revisão `62481b28ceba2c779eefc6eef34b72a7e46e8258` da cópia de estudo.
+
 A documentação técnica original segue abaixo em inglês.
 
 Welcome to the gpt-oss series, [OpenAI's open-weight models](https://openai.com/open-models/) designed for powerful reasoning, agentic tasks, and versatile developer use cases.

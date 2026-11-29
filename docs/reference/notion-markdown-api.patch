@@ -1,0 +1,156 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 35f5681..0eb2427 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -91,8 +91,9 @@ bun test                    # unit tests
+ bunx tsc --noEmit           # typecheck
+ ```
+ 
+-Notion reads go through `ntn` (it returns page bodies as Markdown directly).
+-Locally that uses your keychain auth; in CI it uses `NOTION_API_TOKEN`.
++Notion reads go through `ntn`: database rows use the data source API and page
++bodies use `GET /v1/pages/{page_id}/markdown`. Locally that uses your keychain
++auth; in CI it uses `NOTION_API_TOKEN`.
+ 
+ ## Validation loop
+ 
+@@ -142,7 +143,7 @@ src/
+   notion/
+     types.ts        NotionClient interface  <-- swap-in seam for a REST adapter
+     ntn.ts          low-level `ntn` invocation
+-    ntn-adapter.ts  NotionClient backed by the `ntn` CLI
++    ntn-adapter.ts  NotionClient backed by the `ntn` CLI + page Markdown API
+ api/sync.ts         Vercel handler (scaffold; see limitations)
+ ```
+ 
+diff --git a/PLAN.md b/PLAN.md
+index 3cc4d17..903b7fd 100644
+--- a/PLAN.md
++++ b/PLAN.md
+@@ -23,9 +23,10 @@ host like Vercel.
+ 1. **Fresh build, reuse logic.** New project; borrow ideas (not a dependency)
+    from `brianlovin/notion-skills` (`~/dev/notion-skills`).
+ 2. **Notion access via `ntn` CLI** (`ntn --env dev`). Already authenticated to
+-   the dev workspace and returns page bodies as Markdown directly. Wrapped behind
+-   a `NotionClient` interface so a direct-REST adapter can be added later for
+-   Vercel/prod (dev API is likely unreachable from external hosts — documented).
++   the dev workspace; database rows use the data source API and page bodies use
++   the page Markdown API. Wrapped behind a `NotionClient` interface so a
++   direct-REST adapter can be added later for Vercel/prod (dev API is likely
++   unreachable from external hosts — documented).
+ 3. **GitHub writes via the GitHub Git Data API** (token from `GITHUB_TOKEN` or
+    `gh auth token`). One atomic commit per sync; works on laptop and serverless.
+ 4. **Runtime: Bun + TypeScript, no Vite.** Node-compatible ESM output.
+@@ -62,9 +63,9 @@ with a warning.
+ 
+ 1. `bun run typecheck` clean; `bun test` green.
+ 2. Unit tests cover: slugify (incl. trailing-space + collisions), SKILL.md +
+-   plugin.json generation, frontmatter stripping of `ntn pages get` output,
+-   marketplace merge/preserve/prune, file-set diff/idempotency (git blob sha),
+-   description fallback.
++   plugin.json generation, Markdown API response handling, marketplace
++   merge/preserve/prune, file-set diff/idempotency (git blob sha), description
++   fallback.
+ 3. **Dry run** against the real DB prints exactly the 3 expected plugins
+    (`message-review`, `customer-feedback-collection`,
+    `product-thinking-first-pass`) + marketplace entries, with bodies.
+diff --git a/README.md b/README.md
+index efd6e68..fe11bf9 100644
+--- a/README.md
++++ b/README.md
+@@ -47,7 +47,8 @@ and an entry in the root `.claude-plugin/marketplace.json`.
+ 
+ - [Bun](https://bun.sh) ≥ 1.2
+ - The `ntn` CLI, logged in to the Notion workspace that holds your database
+-  (the tool shells out to it for Notion reads).
++  (the tool shells out to it for Notion API reads, including the page Markdown
++  endpoint).
+ - GitHub auth: either `gh auth login` (the tool falls back to `gh auth token`)
+   or a `GITHUB_TOKEN` with push access to the target repo.
+ 
+@@ -136,10 +137,10 @@ src/
+   notion/
+     types.ts        NotionClient interface (swap-in seam for REST/Vercel)
+     ntn.ts          low-level `ntn` invocation
+-    ntn-adapter.ts  NotionClient backed by the `ntn` CLI
++    ntn-adapter.ts  NotionClient backed by the `ntn` CLI + page Markdown API
+ api/sync.ts         Vercel handler (see caveat above)
+ .github/workflows/sync.yml   hourly GitHub Actions sync (installs ntn)
+ ```
+ 
+ The pure modules hold all the conversion/diff logic and are unit-tested; the
+-network layers (`ntn`, GitHub) are thin and swappable.
++network layers (`ntn`/Notion Markdown API, GitHub) are thin and swappable.
+diff --git a/src/notion/ntn-adapter.ts b/src/notion/ntn-adapter.ts
+index 8739b8a..1961591 100644
+--- a/src/notion/ntn-adapter.ts
++++ b/src/notion/ntn-adapter.ts
+@@ -1,5 +1,4 @@
+ import type { NotionClient, NotionSkillPage } from "./types.ts";
+-import { stripLeadingFrontmatter } from "../convert.ts";
+ import { ntnApi, runNtn } from "./ntn.ts";
+ 
+ // Property names as they appear in the "Cowork Skills" database.
+@@ -19,6 +18,10 @@ interface QueryResponse {
+   next_cursor: string | null;
+ }
+ 
++interface PageMarkdownResponse {
++  markdown: string;
++}
++
+ interface NotionRow {
+   id: string;
+   last_edited_time: string;
+@@ -42,6 +45,10 @@ function parseRow(row: NotionRow): NotionSkillPage {
+   };
+ }
+ 
++export function pageMarkdownToBody(res: PageMarkdownResponse): string {
++  return res.markdown.trim();
++}
++
+ export class NtnNotionClient implements NotionClient {
+   constructor(
+     private readonly env: string,
+@@ -67,12 +74,19 @@ export class NtnNotionClient implements NotionClient {
+   }
+ 
+   async getPageBodyMarkdown(pageId: string): Promise<string> {
+-    const res = await runNtn(this.env, ["pages", "get", pageId]);
++    const res = await runNtn(this.env, [
++      "api",
++      "-X",
++      "GET",
++      `/v1/pages/${pageId}/markdown`,
++      "--notion-version",
++      "2026-03-11",
++    ]);
+     if (res.code !== 0) {
+       throw new Error(
+-        `ntn pages get ${pageId} failed (exit ${res.code}): ${res.stderr.trim() || res.stdout.trim()}`,
++        `ntn api GET /v1/pages/${pageId}/markdown failed (exit ${res.code}): ${res.stderr.trim() || res.stdout.trim()}`,
+       );
+     }
+-    return stripLeadingFrontmatter(res.stdout);
++    return pageMarkdownToBody(JSON.parse(res.stdout) as PageMarkdownResponse);
+   }
+ }
+diff --git a/test/notion-adapter.test.ts b/test/notion-adapter.test.ts
+new file mode 100644
+index 0000000..dd5c9d2
+--- /dev/null
++++ b/test/notion-adapter.test.ts
+@@ -0,0 +1,12 @@
++import { describe, expect, test } from "bun:test";
++import { pageMarkdownToBody } from "../src/notion/ntn-adapter.ts";
++
++describe("pageMarkdownToBody", () => {
++  test("returns markdown from the API response without frontmatter parsing", () => {
++    expect(
++      pageMarkdownToBody({
++        markdown: "---\nnot frontmatter: just content\n---\n\nBody",
++      }),
++    ).toBe("---\nnot frontmatter: just content\n---\n\nBody");
++  });
++});
