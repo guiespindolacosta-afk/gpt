@@ -1,6 +1,6 @@
 # Notas dos agentes
 
-> Registro feito pelo Claude em 2026-11-29. Serve às próximas sessões do Claude e do Codex que trabalharem nesta cópia, e ao Guilherme. Corrija ou apague o que deixar de valer.
+> Registro iniciado pelo Claude em 2026-11-29 e atualizado com a participação do Gemini em 2026-11-30. Serve às próximas sessões do Claude, Codex e Gemini que trabalharem nesta cópia, e ao Guilherme. Corrija ou apague o que deixar de valer.
 
 O que aprendemos fazendo as etapas do [roteiro](./roteiro.md) e que não está no código.
 
@@ -65,4 +65,4 @@ uv run --no-sync pytest tests/test_api_endpoints.py -q
 
 - Cada experimento ganha uma subpasta em `estudos/` com um `README.md` e uma linha na tabela "Registro de experimentos" de [`README.md`](./README.md).
 - A anotação abre dizendo que é registro do Claude, com data e link da execução, e termina com a seção "Observações do Guilherme" vazia.
-- Branch própria com prefixo `claude/`, PR em rascunho para a `main`. O merge é do Guilherme.
+- Branch própria por agente (`claude/`, `codex/` ou `gemini/`), PR em rascunho para a `main`. O merge é do Guilherme.

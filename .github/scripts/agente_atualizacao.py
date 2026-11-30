@@ -145,7 +145,8 @@ def escrever_arquivo(caminho: str, conteudo: str) -> str:
             "Registre mudanças de configuração como sugestão."
         )
     print(f"  [escrever] {caminho}")
-    alvo = RAIZ / caminho
+    alvo = _caminho_no_repo(caminho)
+    assert alvo is not None
     alvo.parent.mkdir(parents=True, exist_ok=True)
     alvo.write_text(conteudo, encoding="utf-8")
     return "Arquivo gravado."
@@ -171,6 +172,8 @@ def consultar_repositorio_github(repositorio: str, caminho: str = "") -> str:
             devolve o README.
     """
     print(f"  [github] {repositorio}/{caminho}")
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repositorio):
+        return f"Formato inválido de repositório: {repositorio!r} (use dono/nome)."
     base = f"https://api.github.com/repos/{repositorio}"
     try:
         info = json.loads(_baixar(base))
@@ -269,16 +272,35 @@ def executar_agente(hoje: str) -> Resumo:
 # ---------- Git, PR e Notion (feitos pelo script, não pelo modelo) ----------
 
 
-def rodar(*comando: str, capturar: bool = False) -> str:
+def rodar(*comando: str, capturar: bool = False, strip: bool = True) -> str:
     resultado = subprocess.run(
         comando, cwd=RAIZ, check=True, text=True, capture_output=capturar
     )
-    return resultado.stdout.strip() if capturar else ""
+    if not capturar:
+        return ""
+    return resultado.stdout.strip() if strip else resultado.stdout
 
 
 def arquivos_alterados() -> list[str]:
-    saida = rodar("git", "status", "--porcelain", "--untracked-files=all", capturar=True)
-    return [linha[3:] for linha in saida.splitlines() if linha]
+    # -z: nomes sem aspas nem escapes (acentos, espaços) e separados por NUL.
+    # Numa renomeação, o destino vem na entrada e a origem no campo seguinte.
+    saida = rodar(
+        "git", "status", "--porcelain", "-z", "--untracked-files=all",
+        capturar=True, strip=False,
+    )
+    campos = saida.split("\0")
+    alterados: list[str] = []
+    i = 0
+    while i < len(campos):
+        entrada = campos[i]
+        i += 1
+        if len(entrada) < 4:
+            continue
+        alterados.append(entrada[3:])
+        if entrada[0] in "RC":
+            alterados.append(campos[i])  # origem também precisa ser permitida
+            i += 1
+    return alterados
 
 
 def corpo_do_pr(resumo: Resumo) -> str:
@@ -324,7 +346,8 @@ def registrar_na_ponte(texto: str, url_pr: str) -> None:
     )
     # O PR já está aberto; uma falha no Notion só gera aviso.
     try:
-        urllib.request.urlopen(requisicao, timeout=30)
+        with urllib.request.urlopen(requisicao, timeout=30) as resp:
+            resp.read()
         print("Registro feito na Ponte do Notion.")
     except Exception as erro:
         print(f"Aviso: não consegui registrar na Ponte ({erro}).")

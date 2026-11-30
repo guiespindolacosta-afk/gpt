@@ -212,10 +212,16 @@ jobs:
           cp "$RUNNER_TEMP/validate_config.py" "$val_root/.github/scripts/validate_config.py"
           cp .mcp.json "$val_root/.mcp.json"
           cp pyproject.toml "$val_root/pyproject.toml"
-          mkdir -p "$val_root/.codex" "$val_root/estudos/agent-skills"
+          mkdir -p "$val_root/.codex" "$val_root/.gemini" "$val_root/estudos/agent-skills"
           cp .codex/config.toml "$val_root/.codex/config.toml"
           cp estudos/agent-skills/catalog.json "$val_root/estudos/agent-skills/catalog.json"
-          python "$val_root/.github/scripts/validate_config.py"
+          # Branches anteriores à integração do Gemini não têm .gemini/settings.json.
+          if [ -f .gemini/settings.json ]; then
+            cp .gemini/settings.json "$val_root/.gemini/settings.json"
+            python "$val_root/.github/scripts/validate_config.py"
+          else
+            python "$val_root/.github/scripts/validate_config.py" --gemini-opcional
+          fi
 
       - name: Abrir PR com as correções (quando houver mudanças)
         if: inputs.modo == 'revisar-e-corrigir'
@@ -238,10 +244,15 @@ jobs:
           python - <<'PY' > "$RUNNER_TEMP/pr_body.md"
           import json
           import os
+          import re
           from pathlib import Path
 
           def limpar(texto: str) -> str:
-              return str(texto).replace("@claude", "`@claude`").replace("@codex", "`@codex`")
+              return re.sub(r"(?i)@(claude|codex|gemini)\b", r"`@\1`", str(texto))
+
+          def em_codigo(texto) -> str:
+              # Sem crases o trecho não fecha, e menções dentro dele não acionam agentes.
+              return str(texto).replace("`", "'")
 
           dados = json.loads(Path(os.environ["RUNNER_TEMP"], "relatorio.json").read_text(encoding="utf-8"))
           rev = dados.get("revisao", {})
@@ -250,10 +261,10 @@ jobs:
           print("## Achados tratados\n")
           for a in rev.get("achados") or []:
               linha = f":{a['linha']}" if a.get("linha") else ""
-              print(f"- **[{a.get('severidade')}]** `{a.get('arquivo')}{linha}`: {limpar(a.get('descricao', ''))}")
+              print(f"- **[{limpar(a.get('severidade'))}]** `{em_codigo(a.get('arquivo'))}{linha}`: {limpar(a.get('descricao', ''))}")
           print("\n## Correções e validação\n")
           for c in cor.get("correcoes") or []:
-              print(f"- `{c.get('arquivo')}`: {limpar(c.get('descricao', ''))}")
+              print(f"- `{em_codigo(c.get('arquivo'))}`: {limpar(c.get('descricao', ''))}")
           print(f"\n- Testes passaram: `{cor.get('testes_passaram')}`")
           print(f"- Sandbox disponível: `{dados.get('sandbox_disponivel')}`")
           print("\n---\nAberto pelo workflow manual **Agente de revisão e correção**. Revisão e merge são do Guilherme.")
