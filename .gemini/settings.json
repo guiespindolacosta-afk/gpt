@@ -1,4 +1,10 @@
 {
+  "context": {
+    "fileName": [
+      "GEMINI.md",
+      "AGENTS.md"
+    ]
+  },
   "mcpServers": {
     "notion": {
       "httpUrl": "https://mcp.notion.com/mcp"

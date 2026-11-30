@@ -282,18 +282,24 @@ def rodar(*comando: str, capturar: bool = False, strip: bool = True) -> str:
 
 
 def arquivos_alterados() -> list[str]:
+    # -z: nomes sem aspas nem escapes (acentos, espaços) e separados por NUL.
+    # Numa renomeação, o destino vem na entrada e a origem no campo seguinte.
     saida = rodar(
-        "git", "status", "--porcelain", "--untracked-files=all",
+        "git", "status", "--porcelain", "-z", "--untracked-files=all",
         capturar=True, strip=False,
     )
+    campos = saida.split("\0")
     alterados: list[str] = []
-    for linha in saida.splitlines():
-        if len(linha) < 4:
+    i = 0
+    while i < len(campos):
+        entrada = campos[i]
+        i += 1
+        if len(entrada) < 4:
             continue
-        caminho = linha[3:]
-        if " -> " in caminho:
-            caminho = caminho.split(" -> ", 1)[1]
-        alterados.append(caminho)
+        alterados.append(entrada[3:])
+        if entrada[0] in "RC":
+            alterados.append(campos[i])  # origem também precisa ser permitida
+            i += 1
     return alterados
 
 

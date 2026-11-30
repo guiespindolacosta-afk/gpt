@@ -30,7 +30,7 @@ https://app.notion.com/p/418d0d90dabf81678935e234b8d2961c
 - Codex na nuvem: leitura do Guide, memória e Ponte confirmada em 29/11/2026; a escrita não foi testada nessa auditoria. O conector GitHub pode criar branch e PR quando disponível.
 - Codex CLI: acesso ao Notion ainda não testado. Uma conexão autenticada em outro ambiente não o comprova.
 - Claude no GitHub Actions (`.github/workflows/claude.yml`): depende de credencial configurada; execução ainda não testada.
-- Gemini (`.gemini/settings.json`, `GEMINI.md`, `.github/workflows/agente-revisao-correcao.yml` e `.github/workflows/agente-atualizacao.yml`): participa das mesmas bases MCP, da Ponte no Notion (quando `NOTION_TOKEN` ou MCP `notion` estiver disponível) e dos fluxos de revisão/correção e atualização semanal (requer `GEMINI_API_KEY`; branches `gemini/`).
+- Gemini (`.gemini/settings.json`, `GEMINI.md`, `.github/workflows/agente-revisao-correcao.yml` e `.github/workflows/agente-atualizacao.yml`): configurado para usar as mesmas bases MCP, a Ponte no Notion (quando `NOTION_TOKEN` ou MCP `notion` estiver disponível) e os fluxos de revisão/correção e atualização semanal (requer `GEMINI_API_KEY`; branches `gemini/`). Configuração adicionada em 30/11/2026; acesso ao Notion e execução dos fluxos pelo Gemini ainda não testados.
 
 ## Trabalho
 

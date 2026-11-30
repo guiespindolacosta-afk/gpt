@@ -479,9 +479,18 @@ def criar_hooks_auditoria(
             valor = tc.args.get(chave)
             if valor:
                 try:
-                    _resolver_no_workspace(raiz, str(valor))
+                    alvo = _resolver_no_workspace(raiz, str(valor))
                 except ValueError as erro:
                     motivo = f"[{auditoria.fase}] {erro}"
+                    auditoria.tentativas_bloqueadas.append(f"{nome}: {motivo}")
+                    return types.HookResult(allow=False, message=motivo)
+                # Escrever em .git/ (config, hooks) faria o git executar comandos
+                # nos passos seguintes, inclusive fora do sandbox no workflow.
+                if nome in (
+                    types.BuiltinTools.EDIT_FILE.value,
+                    types.BuiltinTools.CREATE_FILE.value,
+                ) and ".git" in alvo.relative_to(raiz).parts:
+                    motivo = f"[{auditoria.fase}] Escrita em .git/ não é permitida: {valor!r}"
                     auditoria.tentativas_bloqueadas.append(f"{nome}: {motivo}")
                     return types.HookResult(allow=False, message=motivo)
         if nome == types.BuiltinTools.RUN_COMMAND.value:

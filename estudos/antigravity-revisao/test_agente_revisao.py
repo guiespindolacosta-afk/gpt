@@ -88,6 +88,11 @@ class PoliticasESegurancaTests(unittest.TestCase):
                     {"CommandLine": "git diff --output=pwned.py", "Cwd": str(ws)},
                     {"CommandLine": "git diff --ext-diff", "Cwd": str(ws)},
                     {"CommandLine": "git -C /tmp status", "Cwd": str(ws)},
+                    {"CommandLine": "git -C . status", "Cwd": str(ws)},
+                    {"CommandLine": "git --git-dir=/tmp/x diff", "Cwd": str(ws)},
+                    {"CommandLine": "git --work-tree=/tmp diff", "Cwd": str(ws)},
+                    {"CommandLine": "git --config-env=core.pager=X log", "Cwd": str(ws)},
+                    {"CommandLine": "git diff --textconv", "Cwd": str(ws)},
                     {"CommandLine": "python3 -c 'print(1)'", "Cwd": str(ws)},
                     {"CommandLine": "uv run --from=evil pytest -q", "Cwd": str(ws)},
                     {"CommandLine": "/tmp/evil/pytest -q", "Cwd": str(ws)},
@@ -245,6 +250,15 @@ class PoliticasESegurancaTests(unittest.TestCase):
                 )
                 self.assertFalse(res.allow)
                 self.assertEqual(len(auditoria.tentativas_bloqueadas), 1)
+
+                for caminho in (str(ws / ".git" / "config"), ".git/hooks/pre-commit"):
+                    for ferramenta in ("edit_file", "create_file"):
+                        res_git = await pre_hook.run(
+                            None,
+                            types.ToolCall(name=ferramenta, args={"TargetFile": caminho}),
+                        )
+                        self.assertFalse(res_git.allow, f"{ferramenta} {caminho}")
+                self.assertEqual(len(auditoria.tentativas_bloqueadas), 5)
 
                 # 1. Inspeção Git antes da edição NÃO conta como validação pós-edição.
                 r_pre_git = await pre_hook.run(

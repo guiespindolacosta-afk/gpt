@@ -4,6 +4,8 @@
 - TOML: .codex/config.toml e pyproject.toml
 - .mcp.json, .codex/config.toml e .gemini/settings.json precisam listar os mesmos
   servidores MCP com as mesmas URLs.
+- --gemini-opcional: aceita a ausência de .gemini/settings.json (branches antigas,
+  usado pelo workflow de revisão). Sem a opção, o arquivo é obrigatório.
 """
 
 import json
@@ -30,18 +32,24 @@ def ler_toml(caminho):
 
 
 mcp = ler_json(".mcp.json")
-gemini = ler_json(".gemini/settings.json")
+gemini_opcional = "--gemini-opcional" in sys.argv[1:]
+if gemini_opcional and not (ROOT / ".gemini/settings.json").exists():
+    print("Aviso: .gemini/settings.json ausente; paridade com o Gemini não verificada.")
+    gemini = None
+else:
+    gemini = ler_json(".gemini/settings.json")
 ler_json("estudos/agent-skills/catalog.json")
 codex = ler_toml(".codex/config.toml")
 ler_toml("pyproject.toml")
 
-if mcp is not None and codex is not None and gemini is not None:
+if mcp is not None and codex is not None:
     claude_srv = {n: c.get("url") for n, c in mcp.get("mcpServers", {}).items()}
     codex_srv = {n: c.get("url") for n, c in codex.get("mcp_servers", {}).items()}
-    gemini_srv = {
-        n: (c.get("httpUrl") or c.get("url"))
-        for n, c in gemini.get("mcpServers", {}).items()
-    }
+    gemini_srv = (
+        {n: (c.get("httpUrl") or c.get("url")) for n, c in gemini.get("mcpServers", {}).items()}
+        if gemini is not None
+        else codex_srv
+    )
     if not (claude_srv == codex_srv == gemini_srv):
         erros.append(
             "Servidores MCP divergentes entre .mcp.json, .codex/config.toml e .gemini/settings.json:\n"
@@ -53,7 +61,5 @@ if mcp is not None and codex is not None and gemini is not None:
 if erros:
     print("\n".join(erros))
     sys.exit(1)
-print(
-    f"OK: configuração válida; {len(claude_srv)} servidores MCP iguais "
-    "em .mcp.json, .codex/config.toml e .gemini/settings.json."
-)
+arquivos = ".mcp.json, .codex/config.toml" + ("" if gemini is None else " e .gemini/settings.json")
+print(f"OK: configuração válida; {len(claude_srv)} servidores MCP iguais em {arquivos}.")
