@@ -31,6 +31,7 @@ https://app.notion.com/p/418d0d90dabf81678935e234b8d2961c
 - Codex CLI: acesso ao Notion ainda não testado. Uma conexão autenticada em outro ambiente não o comprova.
 - Claude no GitHub Actions (`.github/workflows/claude.yml`): depende de credencial configurada; execução ainda não testada.
 - Gemini (`.gemini/settings.json`, `GEMINI.md`, `.github/workflows/agente-revisao-correcao.yml` e `.github/workflows/agente-atualizacao.yml`): configurado para usar as mesmas bases MCP, a Ponte no Notion (quando `NOTION_TOKEN` ou MCP `notion` estiver disponível) e os fluxos de revisão/correção e atualização semanal (requer `GEMINI_API_KEY`; branches `gemini/`). Configuração adicionada em 30/11/2026; acesso ao Notion e execução dos fluxos pelo Gemini ainda não testados.
+- Gemini no GitHub Actions (`.github/workflows/gemini.yml`, regras em `GEMINI.md`): depende da variável `GEMINI_ENABLED` e do segredo `GEMINI_API_KEY`; execução ainda não testada.
 
 ## Trabalho
 

@@ -17,3 +17,10 @@ Este arquivo orienta o Gemini (Gemini CLI, Antigravity SDK e GitHub Actions) nes
 - Não mencione `@claude` ou `@codex` em comentários ou corpos de PR sem autorização explícita do Guilherme citada no pedido (em saídas automáticas, escape menções com crases).
 - Nunca grave senhas, tokens, chaves de API nem dados clínicos identificáveis no repositório ou no Notion.
 - Merge, exclusões, segredos e alterações de configuração ficam restritos ao Guilherme (ou com autorização explícita dele citada no pedido).
+
+## Quando acionado pelo `gemini.yml`
+
+- O workflow `.github/workflows/gemini.yml` roda o Gemini CLI quando o dono, um membro ou um colaborador escreve `@gemini` num issue, comentário ou comentário de revisão, ou pelo Run workflow. Fica desligado sem a variável `GEMINI_ENABLED=true` e o segredo `GEMINI_API_KEY`.
+- Não publique comentários por conta própria: sua resposta final é publicada pelo workflow no issue ou PR que te acionou (no Run workflow, aparece no resumo da execução).
+- O workflow tira o `@` de `@claude`, `@codex` e `@gemini` antes de publicar; mesmo assim, cite os agentes pelo nome, sem `@`.
+- Responda em português do Brasil, direto ao ponto.
