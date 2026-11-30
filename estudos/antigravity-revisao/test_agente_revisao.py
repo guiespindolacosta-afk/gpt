@@ -330,6 +330,17 @@ class PoliticasESegurancaTests(unittest.TestCase):
 
             asyncio.run(_check())
 
+    def test_sandbox_so_suportado_detecta_restricao_apparmor(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            proc = Path(tmp)
+            self.assertTrue(agente_revisao.sandbox_so_suportado(proc))
+            (proc / "apparmor_restrict_unprivileged_userns").write_text("1\n", encoding="utf-8")
+            self.assertFalse(agente_revisao.sandbox_so_suportado(proc))
+            (proc / "apparmor_restrict_unprivileged_userns").write_text("0\n", encoding="utf-8")
+            self.assertTrue(agente_revisao.sandbox_so_suportado(proc))
+            (proc / "unprivileged_userns_clone").write_text("0\n", encoding="utf-8")
+            self.assertFalse(agente_revisao.sandbox_so_suportado(proc))
+
     def test_cli_sem_gemini_api_key_orienta_configuracao(self):
         import os
 
@@ -582,7 +593,10 @@ class IntegracaoLocalHarnessTests(unittest.TestCase):
                 "Fase de revisão nunca pode gravar arquivos.",
             )
             self.assertIn("edit_file", resultado.auditoria_correcao.arquivos_modificados)
-            self.assertFalse(resultado.auditoria_correcao.validacao_pendente)
+            self.assertFalse(
+                resultado.auditoria_correcao.validacao_pendente,
+                f"auditoria={resultado.auditoria_correcao!r} mensagens={estado['mensagens']!r}",
+            )
             self.assertEqual(
                 resultado.auditoria_correcao.comandos_validacao_executados,
                 ["python3 -m unittest -v test_calc.py"],
