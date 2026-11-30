@@ -59,6 +59,9 @@ jobs:
       - name: Test Codex delegation script
         run: bash .github/scripts/test_codex_exec.sh
 
+      - name: Test reviewer read-only hook
+        run: bash .github/scripts/test_revisor_hook.sh
+
   validate-skills:
     name: Validate Codex study skills
     runs-on: ubuntu-latest
