@@ -60,7 +60,11 @@ def _get_paginado(url, token):
             url = None
             for parte in resp.headers.get("Link", "").split(","):
                 if 'rel="next"' in parte:
-                    url = parte[parte.find("<") + 1:parte.find(">")]
+                    inicio = parte.find("<")
+                    fim = parte.find(">", inicio + 1)
+                    if inicio != -1 and fim != -1:
+                        url = parte[inicio + 1:fim]
+                    break
     return itens
 
 
@@ -70,12 +74,16 @@ def coletar_itens(evento, repo, token):
     eh_pr = "pull_request" in evento or "pull_request" in evento.get("issue", {})
     base = f"https://api.github.com/repos/{repo}"
 
-    itens = [(alvo["user"]["login"], alvo["created_at"])]
+    itens = []
+    if alvo.get("user") and alvo.get("created_at"):
+        itens.append((alvo["user"]["login"], alvo["created_at"]))
     for c in _get_paginado(f"{base}/issues/{numero}/comments?per_page=100", token):
-        itens.append((c["user"]["login"], c["created_at"]))
+        if c.get("user") and c.get("created_at"):
+            itens.append((c["user"]["login"], c["created_at"]))
     if eh_pr:
         for c in _get_paginado(f"{base}/pulls/{numero}/comments?per_page=100", token):
-            itens.append((c["user"]["login"], c["created_at"]))
+            if c.get("user") and c.get("created_at"):
+                itens.append((c["user"]["login"], c["created_at"]))
         for r in _get_paginado(f"{base}/pulls/{numero}/reviews?per_page=100", token):
             if r.get("submitted_at") and r.get("user"):
                 itens.append((r["user"]["login"], r["submitted_at"]))
