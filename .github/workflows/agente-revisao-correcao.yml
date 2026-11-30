@@ -97,7 +97,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4
         with:
-          fetch-depth: 20
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -111,10 +111,12 @@ jobs:
 
       - name: Preparar alvo (PR ou branch opcional)
         env:
+          MODO: ${{ inputs.modo }}
           PR_OU_BRANCH: ${{ inputs.pr_ou_branch }}
           GH_TOKEN: ${{ github.token }}
         run: |
           cp estudos/antigravity-revisao/agente_revisao.py "$RUNNER_TEMP/agente_revisao.py"
+          cp .github/scripts/validate_config.py "$RUNNER_TEMP/validate_config.py"
           git fetch origin main:refs/remotes/origin/main
           git branch -f main refs/remotes/origin/main >/dev/null 2>&1 || true
           alvo="${PR_OU_BRANCH#"${PR_OU_BRANCH%%[![:space:]]*}"}"
@@ -124,6 +126,11 @@ jobs:
             exit 0
           fi
           if echo "$alvo" | grep -Eq '^[0-9]+$'; then
+            is_fork="$(gh pr view "$alvo" --json isCrossRepository --jq '.isCrossRepository')"
+            if [ "$is_fork" = "true" ] && [ "$MODO" = "revisar-e-corrigir" ]; then
+              echo "::error::Por segurança, revisar-e-corrigir não executa sobre PR de fork. Use modo=somente-revisao."
+              exit 1
+            fi
             gh pr checkout "$alvo"
             echo "HAS_TARGET=true" >> "$GITHUB_ENV"
           elif echo "$alvo" | grep -Eq '^[A-Za-z0-9._/-]+$' && [ "${alvo#-}" = "$alvo" ]; then
@@ -190,6 +197,26 @@ jobs:
                   print(f"- `{c.get('arquivo')}`: {c.get('descricao')}")
           PY
 
+      - name: Validar configuração após correções (sem token de escrita)
+        if: inputs.modo == 'revisar-e-corrigir'
+        run: |
+          alterados="$(git status --porcelain --untracked-files=all)"
+          if [ -z "$alterados" ]; then
+            exit 0
+          fi
+          # validate_config.py usa Path(__file__).resolve().parents[2]; copiamos o validador confiável
+          # para dentro de $RUNNER_TEMP e apontamos o workspace via cópia temporária sem credenciais.
+          val_root="$RUNNER_TEMP/val-check"
+          rm -rf "$val_root"
+          mkdir -p "$val_root/.github/scripts"
+          cp "$RUNNER_TEMP/validate_config.py" "$val_root/.github/scripts/validate_config.py"
+          cp .mcp.json "$val_root/.mcp.json"
+          cp pyproject.toml "$val_root/pyproject.toml"
+          mkdir -p "$val_root/.codex" "$val_root/estudos/agent-skills"
+          cp .codex/config.toml "$val_root/.codex/config.toml"
+          cp estudos/agent-skills/catalog.json "$val_root/estudos/agent-skills/catalog.json"
+          python "$val_root/.github/scripts/validate_config.py"
+
       - name: Abrir PR com as correções (quando houver mudanças)
         if: inputs.modo == 'revisar-e-corrigir'
         env:
@@ -201,7 +228,6 @@ jobs:
             echo "Nenhuma alteração aplicada no workspace; nenhum PR necessário."
             exit 0
           fi
-          python .github/scripts/validate_config.py
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           branch="gemini/revisao-${RUN_ID}"
@@ -214,17 +240,20 @@ jobs:
           import os
           from pathlib import Path
 
+          def limpar(texto: str) -> str:
+              return str(texto).replace("@claude", "`@claude`").replace("@codex", "`@codex`")
+
           dados = json.loads(Path(os.environ["RUNNER_TEMP"], "relatorio.json").read_text(encoding="utf-8"))
           rev = dados.get("revisao", {})
           cor = dados.get("correcao") or {}
-          print(f"{cor.get('resumo') or rev.get('resumo') or 'Correções aplicadas pelo agente.'}\n")
+          print(f"{limpar(cor.get('resumo') or rev.get('resumo') or 'Correções aplicadas pelo agente.')}\n")
           print("## Achados tratados\n")
           for a in rev.get("achados") or []:
               linha = f":{a['linha']}" if a.get("linha") else ""
-              print(f"- **[{a.get('severidade')}]** `{a.get('arquivo')}{linha}`: {a.get('descricao')}")
+              print(f"- **[{a.get('severidade')}]** `{a.get('arquivo')}{linha}`: {limpar(a.get('descricao', ''))}")
           print("\n## Correções e validação\n")
           for c in cor.get("correcoes") or []:
-              print(f"- `{c.get('arquivo')}`: {c.get('descricao')}")
+              print(f"- `{c.get('arquivo')}`: {limpar(c.get('descricao', ''))}")
           print(f"\n- Testes passaram: `{cor.get('testes_passaram')}`")
           print(f"- Sandbox disponível: `{dados.get('sandbox_disponivel')}`")
           print("\n---\nAberto pelo workflow manual **Agente de revisão e correção**. Revisão e merge são do Guilherme.")

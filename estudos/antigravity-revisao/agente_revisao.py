@@ -647,6 +647,24 @@ def criar_config_revisao(
     )
 
 
+def sandbox_so_suportado(proc_root: Path = Path("/proc/sys/kernel")) -> bool:
+    """Verifica se o kernel atual permite o sandbox de SO do localharness."""
+    if sys.platform.startswith("linux"):
+        apparmor = proc_root / "apparmor_restrict_unprivileged_userns"
+        try:
+            if apparmor.is_file() and apparmor.read_text(encoding="utf-8").strip() == "1":
+                return False
+        except OSError:
+            pass
+        userns_clone = proc_root / "unprivileged_userns_clone"
+        try:
+            if userns_clone.is_file() and userns_clone.read_text(encoding="utf-8").strip() == "0":
+                return False
+        except OSError:
+            pass
+    return True
+
+
 def criar_config_correcao(
     *,
     workspace: Path,
@@ -654,8 +672,10 @@ def criar_config_correcao(
     auditoria: AuditoriaExecucao,
     max_model_calls: int = 25,
     max_tool_calls: int = 60,
+    enable_sandbox: bool | None = None,
 ) -> LocalAgentConfig | LocalOpenAIAgentConfig:
     """Configuração do agente corretor (edição confinada ao workspace + testes em sandbox)."""
+    usar_sandbox = sandbox_so_suportado() if enable_sandbox is None else enable_sandbox
     instrucoes = (
         "Você é um engenheiro responsável por corrigir os defeitos encontrados na revisão.\n"
         "Regras:\n"
@@ -676,7 +696,7 @@ def criar_config_correcao(
             types.BuiltinTools.FINISH,
         ],
         run_command_config=types.RunCommandConfig(
-            enable_sandbox=True,
+            enable_sandbox=usar_sandbox,
             timeout_seconds=120.0,
         ),
     )
@@ -718,6 +738,7 @@ async def executar_revisao_e_correcao(
     aplicar_correcoes: bool = True,
     max_model_calls: int = 25,
     max_tool_calls: int = 60,
+    enable_sandbox: bool | None = None,
 ) -> ResultadoPipeline:
     """Executa a etapa de revisão e, se houver achados e permitido, a etapa de correção."""
     destino_efetivo = destino or DestinoModelo()
@@ -762,12 +783,14 @@ async def executar_revisao_e_correcao(
         )
 
     auditoria_cor = AuditoriaExecucao(fase="correcao")
+    usar_sandbox = sandbox_so_suportado() if enable_sandbox is None else enable_sandbox
     cfg_cor = criar_config_correcao(
         workspace=raiz,
         destino=destino_efetivo,
         auditoria=auditoria_cor,
         max_model_calls=max_model_calls,
         max_tool_calls=max_tool_calls,
+        enable_sandbox=usar_sandbox,
     )
     prompt_correcao = (
         "Corrija os seguintes achados identificados na revisão e valide com testes:\n\n"
@@ -776,9 +799,9 @@ async def executar_revisao_e_correcao(
 
     async with Agent(cfg_cor) as agente_cor:
         sandbox_ok = (
-            agente_cor.sandbox_status.available
-            if agente_cor.sandbox_status is not None
-            else None
+            bool(agente_cor.sandbox_status and agente_cor.sandbox_status.available)
+            if usar_sandbox
+            else False
         )
         resp_cor = await agente_cor.chat(prompt_correcao)
         dados_cor = await resp_cor.structured_output()
