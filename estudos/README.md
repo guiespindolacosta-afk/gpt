@@ -7,6 +7,7 @@ Esta pasta guarda o que é do Guilherme nesta cópia do [openai/gpt-oss](https:/
 - [Roteiro do MacBook](./macbook/README.md): instalação do Codex CLI e do Claude Code, credenciais no Keychain, testes dos seis MCPs, delegação e SDKs.
 - [Referências e exemplos Codex](./codex/README.md): fontes versionadas, skills de estudo, validação local e SDKs opcionais.
 - [Catálogo de skills e integrações](./agent-skills/catalog.json): fontes, itens selecionados, compatibilidade e requisitos de skills para Notion, OpenAI, Claude, Gemini e Google.
+- [Agente de revisão e correção (Google Antigravity SDK)](./antigravity-revisao/README.md): fluxo em duas etapas (revisão somente leitura e correção com sandbox e políticas), em pacote opcional isolado.
 - [Patch da API Markdown do Notion](./notion-markdown-api.patch): alteração experimental guardada como referência, preparada sobre a revisão `62481b28ceba2c779eefc6eef34b72a7e46e8258` do [notion-skills-github-sync](https://github.com/makenotion/notion-skills-github-sync). Não ativa sincronização.
 
 Ficam fora desta pasta porque as ferramentas exigem o lugar: `AGENTS.md`, `.claude/`, `.codex/`, `.mcp.json` e `.github/`.
