@@ -20,6 +20,8 @@
 | Execução manual com correção e PR | `agente-revisao-correcao.yml` (modos `somente-revisao`, `revisar-e-corrigir`, `testes`) |
 | `agent-chatops.yml` (`/review`, `/fix`) | `claude.yml` (`@claude`) e `gemini.yml` |
 
+Em 2026-11-30, `claude-review.yml` e `claude.yml` ficam pulados nos PRs porque falta a credencial do Claude no Actions (o pedido `@claude revise` no PR #68 também foi pulado). Equivalente aqui quer dizer "já configurado", não "já rodando".
+
 Adicionar o `review_agent.py` criaria um terceiro agente de revisão com as mesmas funções. A única novidade real é falar com um modelo **local** compatível com a API da OpenAI, o que o agente do Antigravity já cobre com `--backend openai_local`.
 
 ## Revisão do código proposto
