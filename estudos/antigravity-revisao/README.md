@@ -7,12 +7,12 @@ Protótipo de estudo com o pacote `google-antigravity` (`0.1.24` conferida em am
 ## Arquitetura em duas etapas
 
 1. **Revisão (somente leitura)** — `criar_config_revisao()`
-   - Ferramentas habilitadas: `view_file`, `finish`, `listar_arquivos_workspace` e `inspecionar_git` (bloqueia `edit_file`, `create_file`, `run_command` e rede via `policy.deny_all()` + `allow` explícito).
+   - Ferramentas habilitadas: `view_file`, `finish`, `listar_arquivos_workspace` e `inspecionar_git` (com `--no-ext-diff`, `--no-textconv` e `core.fsmonitor=false`, bloqueando `edit_file`, `create_file`, `run_command` e rede via `policy.deny_all()` + `allow` explícito).
    - Produz saída estruturada (`RelatorioRevisao`) com severidade (`P0` a `P3`), arquivo, linha, cenário de impacto e correção sugerida.
 2. **Correção e validação (menor privilégio)** — `criar_config_correcao()`
    - Executa somente quando `--somente-revisao` não está ativo e a etapa 1 encontrou achados.
    - Confinamento ao workspace (`workspaces=[...]`), bloqueio de `BypassSandbox`, denylist de comandos perigosos (`rm`, `git push`, `curl`, encadeamentos shell) + allowlist para validação (`pytest`, `python3 -m unittest|py_compile`, `uv run`, `ruff`, `mypy`, `git status|diff|show`), além de `RunCommandConfig(enable_sandbox=True)`.
-   - Hook `@hooks.stop` exige que, se houve edição de arquivo (`edit_file`/`create_file`), pelo menos um comando de validação seja rodado antes do término.
+   - Hook `@hooks.stop` exige que, após a edição de arquivo mais recente (`edit_file`/`create_file`), pelo menos um comando real de validação (não apenas `git status`/`diff`) seja executado antes do término.
    - Limites operacionais e de tokens via `BudgetConfig`, compactação via `CompactionConfig`, retentativas via `RetryConfig` e rastreamento de tokens via `agent.conversation.total_usage`.
 
 ## Instalação isolada

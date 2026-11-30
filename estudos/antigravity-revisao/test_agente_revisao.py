@@ -133,7 +133,95 @@ class PoliticasESegurancaTests(unittest.TestCase):
             self.assertIn("-x = 1", diff_out)
             self.assertIn("+x = 2", diff_out)
 
-    def test_hooks_bloqueiam_caminho_externo_e_exigem_validacao(self):
+    def test_inspecionar_git_desabilita_ext_diff_e_textconv(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            raiz = Path(tmp).resolve()
+            marcador = raiz / "helper_executado.txt"
+            helper = raiz / "helper.sh"
+            helper.write_text(
+                f"#!/bin/sh\necho PWNED > '{marcador}'\necho FAKE_DIFF\n",
+                encoding="utf-8",
+            )
+            helper.chmod(0o755)
+
+            alvo = raiz / "dados.txt"
+            alvo.write_text("antigo\n", encoding="utf-8")
+            (raiz / ".gitattributes").write_text(
+                "*.txt diff=evilconv\n", encoding="utf-8"
+            )
+
+            subprocess.run(["git", "init", "-b", "main"], cwd=raiz, check=True, capture_output=True)
+            subprocess.run(
+                ["git", "config", "user.email", "teste@example.com"],
+                cwd=raiz,
+                check=True,
+                capture_output=True,
+            )
+            subprocess.run(
+                ["git", "config", "user.name", "Teste"],
+                cwd=raiz,
+                check=True,
+                capture_output=True,
+            )
+            subprocess.run(["git", "add", "."], cwd=raiz, check=True, capture_output=True)
+            subprocess.run(
+                ["git", "commit", "-m", "inicial"],
+                cwd=raiz,
+                check=True,
+                capture_output=True,
+            )
+            subprocess.run(
+                ["git", "checkout", "-b", "feature"],
+                cwd=raiz,
+                check=True,
+                capture_output=True,
+            )
+            alvo.write_text("commitado\n", encoding="utf-8")
+            subprocess.run(["git", "add", "dados.txt"], cwd=raiz, check=True, capture_output=True)
+            subprocess.run(
+                ["git", "commit", "-m", "altera dados"],
+                cwd=raiz,
+                check=True,
+                capture_output=True,
+            )
+
+            # Configura helpers externos perigosos no repositório após commits
+            subprocess.run(
+                ["git", "config", "diff.external", str(helper)],
+                cwd=raiz,
+                check=True,
+                capture_output=True,
+            )
+            subprocess.run(
+                ["git", "config", "diff.evilconv.textconv", str(helper)],
+                cwd=raiz,
+                check=True,
+                capture_output=True,
+            )
+
+            # Cria alteração staged + unstaged no working tree
+            alvo.write_text("staged\n", encoding="utf-8")
+            subprocess.run(["git", "add", "dados.txt"], cwd=raiz, check=True, capture_output=True)
+            alvo.write_text("working\n", encoding="utf-8")
+
+            _, inspecionar = agente_revisao.criar_ferramentas_inspecao(raiz)
+            saida_wt = inspecionar("working-tree")
+            saida_staged = inspecionar("staged")
+            saida_commit = inspecionar("commit", "HEAD")
+            saida_branch = inspecionar("branch-diff", "main")
+
+            self.assertFalse(
+                marcador.exists(),
+                "diff.external ou textconv não deveria ter sido executado!",
+            )
+            for out in (saida_wt, saida_staged, saida_commit, saida_branch):
+                self.assertNotIn("FAKE_DIFF", out)
+            self.assertIn("+working", saida_wt)
+            self.assertIn("+staged", saida_staged)
+            self.assertIn("+commitado", saida_commit)
+            self.assertIn("+commitado", saida_branch)
+
+    def test_hooks_bloqueiam_caminho_externo_e_exigem_validacao_apos_ultima_edicao(self):
         with tempfile.TemporaryDirectory() as tmp:
             ws = Path(tmp).resolve()
             auditoria = agente_revisao.AuditoriaExecucao(fase="correcao")
@@ -141,6 +229,7 @@ class PoliticasESegurancaTests(unittest.TestCase):
                 auditoria, ws, exigir_validacao_apos_edicao=True
             )
             pre_hook = lista_hooks[0]
+            post_hook = lista_hooks[1]
             stop_hook = lista_hooks[-1]
 
             async def _check():
@@ -153,19 +242,91 @@ class PoliticasESegurancaTests(unittest.TestCase):
                 self.assertFalse(res.allow)
                 self.assertEqual(len(auditoria.tentativas_bloqueadas), 1)
 
-                # Se houve edição sem comando de validação, StopHook pede continuação.
-                auditoria.arquivos_modificados.append("edit_file")
+                # 1. Inspeção Git antes da edição NÃO conta como validação pós-edição.
+                r_pre_git = await pre_hook.run(
+                    None,
+                    types.ToolCall(
+                        id="c_git_1",
+                        name="run_command",
+                        args={"CommandLine": "git status --short", "Cwd": str(ws)},
+                    ),
+                )
+                self.assertTrue(r_pre_git.allow)
+                await post_hook.run(
+                    None,
+                    types.ToolResult(id="c_git_1", name="run_command", result="M app.py"),
+                )
+
+                # 2. Primeira edição exige validação (StopHook deve pedir CONTINUE).
+                await post_hook.run(
+                    None, types.ToolResult(id="c_ed_1", name="edit_file", result="ok")
+                )
+                self.assertTrue(auditoria.validacao_pendente)
                 stop1 = await stop_hook.run(
                     None, types.StopArgs(continuation_count=0)
                 )
                 self.assertEqual(stop1.decision, types.StopDecision.CONTINUE)
 
-                # Depois de rodar validação, libera o término.
-                auditoria.comandos_executados.append("1 passed")
+                # 3. Rodar pytest libera a primeira edição.
+                await pre_hook.run(
+                    None,
+                    types.ToolCall(
+                        id="c_py_1",
+                        name="run_command",
+                        args={"CommandLine": "pytest -q", "Cwd": str(ws)},
+                    ),
+                )
+                await post_hook.run(
+                    None,
+                    types.ToolResult(id="c_py_1", name="run_command", result="1 passed"),
+                )
+                self.assertFalse(auditoria.validacao_pendente)
                 stop2 = await stop_hook.run(
                     None, types.StopArgs(continuation_count=0)
                 )
                 self.assertEqual(stop2.decision, types.StopDecision.ALLOW_STOP)
+
+                # 4. Nova edição invalida a validação anterior; `git diff` não revalida.
+                await post_hook.run(
+                    None, types.ToolResult(id="c_ed_2", name="create_file", result="ok")
+                )
+                self.assertTrue(auditoria.validacao_pendente)
+                await pre_hook.run(
+                    None,
+                    types.ToolCall(
+                        id="c_git_2",
+                        name="run_command",
+                        args={"CommandLine": "git diff", "Cwd": str(ws)},
+                    ),
+                )
+                await post_hook.run(
+                    None,
+                    types.ToolResult(id="c_git_2", name="run_command", result="diff..."),
+                )
+                self.assertTrue(auditoria.validacao_pendente)
+                stop3 = await stop_hook.run(
+                    None, types.StopArgs(continuation_count=0)
+                )
+                self.assertEqual(stop3.decision, types.StopDecision.CONTINUE)
+
+                # 5. Nova validação após a última edição libera novamente.
+                await pre_hook.run(
+                    None,
+                    types.ToolCall(
+                        id="c_pc_1",
+                        name="run_command",
+                        args={"CommandLine": "python3 -m py_compile app.py", "Cwd": str(ws)},
+                    ),
+                )
+                await post_hook.run(
+                    None,
+                    types.ToolResult(id="c_pc_1", name="run_command", result=""),
+                )
+                self.assertFalse(auditoria.validacao_pendente)
+                stop4 = await stop_hook.run(
+                    None, types.StopArgs(continuation_count=0)
+                )
+                self.assertEqual(stop4.decision, types.StopDecision.ALLOW_STOP)
 
             asyncio.run(_check())
 
@@ -421,6 +582,11 @@ class IntegracaoLocalHarnessTests(unittest.TestCase):
                 "Fase de revisão nunca pode gravar arquivos.",
             )
             self.assertIn("edit_file", resultado.auditoria_correcao.arquivos_modificados)
+            self.assertFalse(resultado.auditoria_correcao.validacao_pendente)
+            self.assertEqual(
+                resultado.auditoria_correcao.comandos_validacao_executados,
+                ["python3 -m unittest -v test_calc.py"],
+            )
             self.assertTrue(
                 any("OK" in out for out in resultado.auditoria_correcao.comandos_executados),
                 f"Esperava saída com 'OK', obtido: {resultado.auditoria_correcao.comandos_executados}",
