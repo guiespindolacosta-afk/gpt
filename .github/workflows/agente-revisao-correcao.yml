@@ -1,0 +1,234 @@
+# Execução manual (e testes em PR) do agente de revisão e correção com Google Antigravity SDK.
+#
+# Para rodar pelo navegador ou app do GitHub:
+#   aba Actions > Agente de revisão e correção > Run workflow
+#
+# Modos disponíveis:
+#   - somente-revisao: revisa em modo somente leitura e publica o relatório no Summary (padrão).
+#   - revisar-e-corrigir: revisa, corrige numa branch `gemini/revisao-*` e abre um PR para a main.
+#   - testes: roda os testes unitários e de integração isolados (não precisa de GEMINI_API_KEY).
+#
+# Para usar os modos com Gemini, cadastre o segredo GEMINI_API_KEY em:
+#   Settings → Secrets and variables → Actions (chave do Google AI Studio).
+name: Agente de revisão e correção
+
+on:
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: "O que executar"
+        type: choice
+        required: true
+        default: "somente-revisao"
+        options:
+          - somente-revisao
+          - revisar-e-corrigir
+          - testes
+      prompt:
+        description: "O que revisar/corrigir (opcional)"
+        type: string
+        required: false
+        default: "Revise o commit mais recente (HEAD) ou o alvo informado em busca de bugs concretos."
+      pr_ou_branch:
+        description: "Número do PR ou nome da branch (opcional)"
+        type: string
+        required: false
+        default: ""
+  pull_request:
+    paths:
+      - ".github/workflows/agente-revisao-correcao.yml"
+      - "estudos/antigravity-revisao/**"
+
+concurrency:
+  group: agente-revisao-correcao-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    name: Testes do agente (isolado)
+    if: github.event_name == 'pull_request' || inputs.modo == 'testes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependências isoladas do agente
+        run: |
+          python -m venv "$RUNNER_TEMP/agy-venv"
+          "$RUNNER_TEMP/agy-venv/bin/python" -m pip install -r estudos/antigravity-revisao/requirements.txt
+
+      - name: Rodar testes do agente
+        run: "$RUNNER_TEMP/agy-venv/bin/pytest" -v estudos/antigravity-revisao/test_agente_revisao.py
+
+  executar:
+    name: Executar agente de revisão e correção
+    if: github.event_name == 'workflow_dispatch' && inputs.modo != 'testes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+      pull-requests: write
+
+    steps:
+      - name: Verificar GEMINI_API_KEY
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -z "${GEMINI_API_KEY:-}" ]; then
+            echo "::error::Defina o segredo GEMINI_API_KEY em Settings -> Secrets and variables -> Actions (chave em https://aistudio.google.com/app/api-keys)."
+            exit 1
+          fi
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4
+        with:
+          fetch-depth: 20
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependências isoladas do agente
+        run: |
+          python -m venv "$RUNNER_TEMP/agy-venv"
+          "$RUNNER_TEMP/agy-venv/bin/python" -m pip install -r estudos/antigravity-revisao/requirements.txt
+
+      - name: Preparar alvo (PR ou branch opcional)
+        env:
+          PR_OU_BRANCH: ${{ inputs.pr_ou_branch }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp estudos/antigravity-revisao/agente_revisao.py "$RUNNER_TEMP/agente_revisao.py"
+          git fetch origin main:refs/remotes/origin/main
+          git branch -f main refs/remotes/origin/main >/dev/null 2>&1 || true
+          alvo="${PR_OU_BRANCH#"${PR_OU_BRANCH%%[![:space:]]*}"}"
+          alvo="${alvo%"${alvo##*[![:space:]]}"}"
+          if [ -z "$alvo" ]; then
+            echo "HAS_TARGET=false" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          if echo "$alvo" | grep -Eq '^[0-9]+$'; then
+            gh pr checkout "$alvo"
+            echo "HAS_TARGET=true" >> "$GITHUB_ENV"
+          elif echo "$alvo" | grep -Eq '^[A-Za-z0-9._/-]+$' && [ "${alvo#-}" = "$alvo" ]; then
+            git fetch origin "$alvo"
+            git checkout -B "$alvo" "FETCH_HEAD"
+            echo "HAS_TARGET=true" >> "$GITHUB_ENV"
+          else
+            echo "::error::Valor inválido para pr_ou_branch: $alvo"
+            exit 1
+          fi
+
+      - name: Rodar agente de revisão e correção
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          MODO: ${{ inputs.modo }}
+          PROMPT_INPUT: ${{ inputs.prompt }}
+          PR_OU_BRANCH: ${{ inputs.pr_ou_branch }}
+        run: |
+          prompt="$PROMPT_INPUT"
+          if [ "${HAS_TARGET:-false}" = "true" ]; then
+            prompt="$prompt (Alvo selecionado: $PR_OU_BRANCH. Compare com a base main usando inspecionar_git modo='branch-diff', base='main'.)"
+          fi
+          flags=(--workspace . --backend gemini --prompt "$prompt")
+          if [ "$MODO" = "somente-revisao" ]; then
+            flags+=(--somente-revisao)
+          fi
+          "$RUNNER_TEMP/agy-venv/bin/python" "$RUNNER_TEMP/agente_revisao.py" \
+            "${flags[@]}" > "$RUNNER_TEMP/relatorio.json"
+          cat "$RUNNER_TEMP/relatorio.json"
+
+      - name: Publicar resumo no Actions
+        if: ${{ !cancelled() }}
+        run: |
+          if [ ! -s "$RUNNER_TEMP/relatorio.json" ]; then
+            exit 0
+          fi
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          import os
+          from pathlib import Path
+
+          dados = json.loads(Path(os.environ["RUNNER_TEMP"], "relatorio.json").read_text(encoding="utf-8"))
+          rev = dados.get("revisao", {})
+          cor = dados.get("correcao")
+          print("## Agente de revisão e correção\n")
+          print(f"- **Aprovado:** `{rev.get('aprovado')}`")
+          print(f"- **Resumo da revisão:** {rev.get('resumo', '')}\n")
+          achados = rev.get("achados") or []
+          if achados:
+              print("### Achados\n")
+              for a in achados:
+                  linha = f":{a['linha']}" if a.get("linha") else ""
+                  print(f"- **[{a.get('severidade')}]** `{a.get('arquivo')}{linha}` — {a.get('descricao')}")
+                  print(f"  - Impacto: {a.get('cenario_impacto')}")
+                  print(f"  - Sugestão: {a.get('sugestao')}")
+          else:
+              print("Nenhum achado concreto reportado.\n")
+          if cor:
+              print("\n### Correção e validação\n")
+              print(f"- **Resumo:** {cor.get('resumo', '')}")
+              print(f"- **Testes passaram:** `{cor.get('testes_passaram')}`")
+              print(f"- **Sandbox disponível:** `{dados.get('sandbox_disponivel')}`")
+              for c in cor.get("correcoes") or []:
+                  print(f"- `{c.get('arquivo')}`: {c.get('descricao')}")
+          PY
+
+      - name: Abrir PR com as correções (quando houver mudanças)
+        if: inputs.modo == 'revisar-e-corrigir'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          alterados="$(git status --porcelain --untracked-files=all)"
+          if [ -z "$alterados" ]; then
+            echo "Nenhuma alteração aplicada no workspace; nenhum PR necessário."
+            exit 0
+          fi
+          python .github/scripts/validate_config.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          branch="gemini/revisao-${RUN_ID}"
+          git switch -c "$branch"
+          git add -A
+          git commit -m "Correções do agente de revisão (${RUN_ID})"
+          git push -u origin "$branch"
+          python - <<'PY' > "$RUNNER_TEMP/pr_body.md"
+          import json
+          import os
+          from pathlib import Path
+
+          dados = json.loads(Path(os.environ["RUNNER_TEMP"], "relatorio.json").read_text(encoding="utf-8"))
+          rev = dados.get("revisao", {})
+          cor = dados.get("correcao") or {}
+          print(f"{cor.get('resumo') or rev.get('resumo') or 'Correções aplicadas pelo agente.'}\n")
+          print("## Achados tratados\n")
+          for a in rev.get("achados") or []:
+              linha = f":{a['linha']}" if a.get("linha") else ""
+              print(f"- **[{a.get('severidade')}]** `{a.get('arquivo')}{linha}`: {a.get('descricao')}")
+          print("\n## Correções e validação\n")
+          for c in cor.get("correcoes") or []:
+              print(f"- `{c.get('arquivo')}`: {c.get('descricao')}")
+          print(f"\n- Testes passaram: `{cor.get('testes_passaram')}`")
+          print(f"- Sandbox disponível: `{dados.get('sandbox_disponivel')}`")
+          print("\n---\nAberto pelo workflow manual **Agente de revisão e correção**. Revisão e merge são do Guilherme.")
+          PY
+          url="$(gh pr create --base main --head "$branch" --title "Correções do agente de revisão (${RUN_ID})" --body-file "$RUNNER_TEMP/pr_body.md")"
+          echo "PR aberto: $url"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "PR aberto: $url" >> "$GITHUB_STEP_SUMMARY"

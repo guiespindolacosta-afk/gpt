@@ -47,6 +47,15 @@ python estudos/antigravity-revisao/agente_revisao.py \
   --prompt "Revise as alterações pendentes no working-tree e corrija bugs encontrados."
 ```
 
+## Execução manual no GitHub Actions
+
+1. Cadastre o segredo `GEMINI_API_KEY` em **Settings → Secrets and variables → Actions** (necessário apenas nos modos com Gemini; o modo `testes` roda sem chave).
+2. Abra a aba **Actions → Agente de revisão e correção → Run workflow** (também funciona pelo app do GitHub no celular).
+3. Escolha o `modo`:
+   - `somente-revisao` (padrão): executa revisão somente leitura e exibe o relatório no Summary da execução.
+   - `revisar-e-corrigir`: aplica correções e abre um PR em `gemini/revisao-<run_id>` para a `main`.
+   - `testes`: executa a suíte de testes isolada sem usar API externa.
+
 ## Testes
 
 No ambiente isolado com `google-antigravity` instalado:
