@@ -212,8 +212,9 @@ jobs:
           cp "$RUNNER_TEMP/validate_config.py" "$val_root/.github/scripts/validate_config.py"
           cp .mcp.json "$val_root/.mcp.json"
           cp pyproject.toml "$val_root/pyproject.toml"
-          mkdir -p "$val_root/.codex" "$val_root/estudos/agent-skills"
+          mkdir -p "$val_root/.codex" "$val_root/.gemini" "$val_root/estudos/agent-skills"
           cp .codex/config.toml "$val_root/.codex/config.toml"
+          cp .gemini/settings.json "$val_root/.gemini/settings.json"
           cp estudos/agent-skills/catalog.json "$val_root/estudos/agent-skills/catalog.json"
           python "$val_root/.github/scripts/validate_config.py"
 
@@ -238,10 +239,11 @@ jobs:
           python - <<'PY' > "$RUNNER_TEMP/pr_body.md"
           import json
           import os
+          import re
           from pathlib import Path
 
           def limpar(texto: str) -> str:
-              return str(texto).replace("@claude", "`@claude`").replace("@codex", "`@codex`")
+              return re.sub(r"(?i)@(claude|codex|gemini)\b", r"`@\1`", str(texto))
 
           dados = json.loads(Path(os.environ["RUNNER_TEMP"], "relatorio.json").read_text(encoding="utf-8"))
           rev = dados.get("revisao", {})

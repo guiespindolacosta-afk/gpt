@@ -1,0 +1,28 @@
+{
+  "mcpServers": {
+    "notion": {
+      "httpUrl": "https://mcp.notion.com/mcp"
+    },
+    "figma": {
+      "httpUrl": "https://mcp.figma.com/mcp"
+    },
+    "canva": {
+      "httpUrl": "https://mcp.canva.com/mcp"
+    },
+    "context7": {
+      "httpUrl": "https://mcp.context7.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ${CONTEXT7_API_KEY:-}"
+      }
+    },
+    "github": {
+      "httpUrl": "https://api.githubcopilot.com/mcp/",
+      "headers": {
+        "Authorization": "Bearer ${GITHUB_PAT}"
+      }
+    },
+    "openaiDeveloperDocs": {
+      "httpUrl": "https://developers.openai.com/mcp"
+    }
+  }
+}

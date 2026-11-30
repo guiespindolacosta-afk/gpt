@@ -1,8 +1,9 @@
 """Valida os arquivos de configuração dos agentes.
 
-- JSON: .mcp.json e estudos/agent-skills/catalog.json
+- JSON: .mcp.json, .gemini/settings.json e estudos/agent-skills/catalog.json
 - TOML: .codex/config.toml e pyproject.toml
-- .mcp.json e .codex/config.toml precisam listar os mesmos servidores MCP com as mesmas URLs.
+- .mcp.json, .codex/config.toml e .gemini/settings.json precisam listar os mesmos
+  servidores MCP com as mesmas URLs.
 """
 
 import json
@@ -29,21 +30,30 @@ def ler_toml(caminho):
 
 
 mcp = ler_json(".mcp.json")
+gemini = ler_json(".gemini/settings.json")
 ler_json("estudos/agent-skills/catalog.json")
 codex = ler_toml(".codex/config.toml")
 ler_toml("pyproject.toml")
 
-if mcp is not None and codex is not None:
+if mcp is not None and codex is not None and gemini is not None:
     claude_srv = {n: c.get("url") for n, c in mcp.get("mcpServers", {}).items()}
     codex_srv = {n: c.get("url") for n, c in codex.get("mcp_servers", {}).items()}
-    if claude_srv != codex_srv:
+    gemini_srv = {
+        n: (c.get("httpUrl") or c.get("url"))
+        for n, c in gemini.get("mcpServers", {}).items()
+    }
+    if not (claude_srv == codex_srv == gemini_srv):
         erros.append(
-            "Servidores MCP divergentes entre .mcp.json e .codex/config.toml:\n"
-            f"  .mcp.json:          {claude_srv}\n"
-            f"  .codex/config.toml: {codex_srv}"
+            "Servidores MCP divergentes entre .mcp.json, .codex/config.toml e .gemini/settings.json:\n"
+            f"  .mcp.json:             {claude_srv}\n"
+            f"  .codex/config.toml:    {codex_srv}\n"
+            f"  .gemini/settings.json: {gemini_srv}"
         )
 
 if erros:
     print("\n".join(erros))
     sys.exit(1)
-print(f"OK: configuração válida; {len(claude_srv)} servidores MCP iguais nos dois arquivos.")
+print(
+    f"OK: configuração válida; {len(claude_srv)} servidores MCP iguais "
+    "em .mcp.json, .codex/config.toml e .gemini/settings.json."
+)
