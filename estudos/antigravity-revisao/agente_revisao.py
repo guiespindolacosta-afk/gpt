@@ -55,7 +55,7 @@ PASTAS_IGNORADAS = frozenset(
 )
 LIMITE_DIFF_CHARS = 40_000
 REF_SEGURA_RE = re.compile(r"^[A-Za-z0-9._/~^@{}]+$")
-METACARACTERES_SHELL = (";", "&", "||", "|", "`", "$(", "\n", "\r", ">", "<")
+METACARACTERES_SHELL = (";", "&", "||", "|", "`", "$(", "${", "\n", "\r", ">", "<")
 COMANDOS_PERIGOSOS = frozenset(
     {
         "rm",
@@ -239,6 +239,7 @@ def comando_perigoso(args: dict[str, Any]) -> bool:
             "-c",
             "-C",
             "--exec",
+            "--exec-path",
             "--upload-pack",
             "--output",
             "--ext-diff",
@@ -247,7 +248,14 @@ def comando_perigoso(args: dict[str, Any]) -> bool:
             "--work-tree",
             "--config-env",
         )
-        sub = next((t for t in tokens[1:] if not t.startswith("-")), "")
+        sub_idx = next(
+            (i for i, t in enumerate(tokens[1:], start=1) if not t.startswith("-")),
+            len(tokens),
+        )
+        sub = tokens[sub_idx] if sub_idx < len(tokens) else ""
+        opcoes_globais = tokens[1:sub_idx]
+        if any(t.startswith(("-c", "-C")) for t in opcoes_globais):
+            return True
         if sub in SUBCOMANDOS_GIT_PERIGOSOS or any(
             t in opcoes_git_proibidas
             or any(t.startswith(f"{opt}=") for opt in opcoes_git_proibidas if opt.startswith("--"))
