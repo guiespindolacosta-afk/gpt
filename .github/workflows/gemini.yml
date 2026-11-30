@@ -40,8 +40,13 @@ jobs:
     # Desligado sem GEMINI_ENABLED=true. Trava de confiança: quem escreveu o texto com @gemini
     # precisa ser dono, membro ou colaborador (num comentário, o autor do comentário; num issue
     # novo, o autor do issue). Bots, inclusive o Claude e o Codex, ficam de fora.
+    # Comentário de revisão em PR vindo de fork fica de fora: nesse evento o GitHub não entrega
+    # os segredos e o token é só leitura (use um comentário comum no PR).
     if: |
       vars.GEMINI_ENABLED == 'true' && (
+        github.event_name != 'pull_request_review_comment' ||
+        github.event.pull_request.head.repo.full_name == github.repository
+      ) && (
         github.event_name == 'workflow_dispatch' || (
           contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'),
             github.event_name == 'issues' && github.event.issue.author_association ||
