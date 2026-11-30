@@ -27,11 +27,10 @@ import re
 import subprocess
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from google import genai
-from google.genai import types
 from pydantic import BaseModel, Field
 
 RAIZ = Path(__file__).resolve().parents[2]
@@ -128,7 +127,10 @@ def ler_arquivo(caminho: str) -> str:
     alvo = _caminho_no_repo(caminho)
     if alvo is None or not alvo.is_file():
         return "Arquivo não encontrado no repositório."
-    return alvo.read_text(encoding="utf-8")[:LIMITE_LEITURA]
+    try:
+        return alvo.read_text(encoding="utf-8", errors="replace")[:LIMITE_LEITURA]
+    except OSError as erro:
+        return f"Erro ao ler {caminho}: {erro}"
 
 
 def escrever_arquivo(caminho: str, conteudo: str) -> str:
@@ -147,15 +149,20 @@ def escrever_arquivo(caminho: str, conteudo: str) -> str:
     print(f"  [escrever] {caminho}")
     alvo = _caminho_no_repo(caminho)
     assert alvo is not None
-    alvo.parent.mkdir(parents=True, exist_ok=True)
-    alvo.write_text(conteudo, encoding="utf-8")
+    if alvo.is_dir():
+        return f"Negado: {caminho} é um diretório, não um arquivo."
+    try:
+        alvo.parent.mkdir(parents=True, exist_ok=True)
+        alvo.write_text(conteudo, encoding="utf-8")
+    except OSError as erro:
+        return f"Erro ao gravar {caminho}: {erro}"
     return "Arquivo gravado."
 
 
-def _baixar(url: str, aceitar: str = "*/*") -> str:
+def _baixar(url: str, aceitar: str = "*/*", autenticar_github: bool = False) -> str:
     cabecalhos = {"User-Agent": "agente-atualizacao", "Accept": aceitar}
     token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
-    if token and url.startswith("https://api.github.com/"):
+    if autenticar_github and token and url.startswith("https://api.github.com/"):
         cabecalhos["Authorization"] = f"Bearer {token}"
     requisicao = urllib.request.Request(url, headers=cabecalhos)
     with urllib.request.urlopen(requisicao, timeout=30) as resposta:
@@ -174,9 +181,13 @@ def consultar_repositorio_github(repositorio: str, caminho: str = "") -> str:
     print(f"  [github] {repositorio}/{caminho}")
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repositorio):
         return f"Formato inválido de repositório: {repositorio!r} (use dono/nome)."
+    segmentos = [s for s in caminho.strip("/").split("/") if s]
+    if any(s in (".", "..") for s in segmentos):
+        return f"Caminho inválido no repositório: {caminho!r}."
+    caminho_url = "/".join(urllib.parse.quote(s, safe="") for s in segmentos)
     base = f"https://api.github.com/repos/{repositorio}"
     try:
-        info = json.loads(_baixar(base))
+        info = json.loads(_baixar(base, autenticar_github=True))
         situacao = {
             "nome_atual": info.get("full_name"),
             "descricao": info.get("description"),
@@ -184,7 +195,9 @@ def consultar_repositorio_github(repositorio: str, caminho: str = "") -> str:
             "ultimo_push": info.get("pushed_at"),
             "branch_padrao": info.get("default_branch"),
         }
-        conteudo = json.loads(_baixar(f"{base}/contents/{caminho.strip('/')}"))
+        conteudo = json.loads(
+            _baixar(f"{base}/contents/{caminho_url}", autenticar_github=True)
+        )
     except urllib.error.HTTPError as erro:
         if erro.code == 404:
             return f"Não encontrado (404): {repositorio}/{caminho}"
@@ -194,16 +207,18 @@ def consultar_repositorio_github(repositorio: str, caminho: str = "") -> str:
 
     if isinstance(conteudo, list):
         situacao["itens"] = [f"{item['type']}: {item['path']}" for item in conteudo][:200]
-        if not caminho:
+        if not segmentos:
             try:
                 situacao["readme"] = _baixar(
-                    f"{base}/readme", "application/vnd.github.raw"
+                    f"{base}/readme", "application/vnd.github.raw", autenticar_github=True
                 )[:LIMITE_LEITURA]
             except Exception:
                 situacao["readme"] = None
     else:
         situacao["arquivo"] = _baixar(
-            f"{base}/contents/{caminho.strip('/')}", "application/vnd.github.raw"
+            f"{base}/contents/{caminho_url}",
+            "application/vnd.github.raw",
+            autenticar_github=True,
         )[:LIMITE_LEITURA]
     return json.dumps(situacao, ensure_ascii=False)
 
@@ -232,6 +247,9 @@ FERRAMENTAS = [listar_arquivos, ler_arquivo, escrever_arquivo, consultar_reposit
 
 
 def executar_agente(hoje: str) -> Resumo:
+    from google import genai
+    from google.genai import types
+
     cliente = genai.Client()  # Lê GEMINI_API_KEY do ambiente.
     modelo = os.environ.get("AGENTE_MODELO", "gemini-3.5-flash")
 
@@ -297,19 +315,34 @@ def arquivos_alterados() -> list[str]:
         if len(entrada) < 4:
             continue
         alterados.append(entrada[3:])
-        if entrada[0] in "RC":
+        if (entrada[0] in "RC" or entrada[1] in "RC") and i < len(campos):
             alterados.append(campos[i])  # origem também precisa ser permitida
             i += 1
     return alterados
 
 
+def _escapar_mencoes(texto: str) -> str:
+    return re.sub(r"(?i)@(claude|codex|gemini)\b", r"`@\1`", texto)
+
+
+def _limpar_titulo_pr(texto: str) -> str:
+    return re.sub(r"(?i)@(claude|codex|gemini)\b", r"\1", texto)
+
+
+def _em_codigo(texto: str) -> str:
+    return texto.replace("`", "'")
+
+
 def corpo_do_pr(resumo: Resumo) -> str:
-    linhas = [resumo.resumo, "", "## Mudanças", ""]
+    linhas = [_escapar_mencoes(resumo.resumo), "", "## Mudanças", ""]
     for mudanca in resumo.mudancas:
-        linhas.append(f"- `{mudanca.arquivo}`: {mudanca.descricao} ([fonte]({mudanca.fonte}))")
+        linhas.append(
+            f"- `{_em_codigo(mudanca.arquivo)}`: {_escapar_mencoes(mudanca.descricao)} "
+            f"([fonte]({mudanca.fonte}))"
+        )
     if resumo.sugestoes_config:
         linhas += ["", "## Sugestões de configuração (não aplicadas)", ""]
-        linhas += [f"- {sugestao}" for sugestao in resumo.sugestoes_config]
+        linhas += [f"- {_escapar_mencoes(sugestao)}" for sugestao in resumo.sugestoes_config]
     linhas += [
         "",
         "---",
@@ -395,13 +428,14 @@ def main() -> None:
     # que já exista no remoto (de um PR fechado ou integrado antes).
     execucao = os.environ.get("GITHUB_RUN_ID") or datetime.datetime.now().strftime("%H%M%S")
     branch = f"{PREFIXO_BRANCH}{hoje}-{execucao}"
+    titulo_pr = _limpar_titulo_pr(resumo.titulo_pr)
     rodar("git", "switch", "-c", branch)
     rodar("git", "add", "--", *EDITAVEIS)
-    rodar("git", "commit", "-m", resumo.titulo_pr, "-m", resumo.resumo)
+    rodar("git", "commit", "-m", titulo_pr, "-m", _escapar_mencoes(resumo.resumo))
     rodar("git", "push", "-u", "origin", branch)
     url_pr = rodar(
         "gh", "pr", "create", "--base", "main", "--head", branch,
-        "--title", resumo.titulo_pr, "--body", corpo_do_pr(resumo),
+        "--title", titulo_pr, "--body", corpo_do_pr(resumo),
         capturar=True,
     ).splitlines()[-1]
     print(f"PR aberto: {url_pr}")

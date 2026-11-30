@@ -57,6 +57,18 @@ printf '%s' '{"tool_name":"Read","tool_input":{"file_path":"AGENTS.md"}}' | pyth
 [ $? -eq 0 ] || { echo "FALHOU: ferramenta Read deveria passar"; falhas=$((falhas + 1)); }
 set -e
 
+# Payloads JSON malformados ou que não são objetos devem bloquear (código 2), nunca falhar aberto (código 1).
+for payload in 'null' '[]' '"Bash"' '{"tool_name":"Bash","tool_input":"rm -rf ."}' '{"tool_name":"Bash","tool_input":[]}'; do
+  set +e
+  printf '%s' "$payload" | python3 "$hook" 2>/dev/null
+  codigo=$?
+  set -e
+  if [ "$codigo" -ne 2 ]; then
+    echo "FALHOU (esperado 2, veio $codigo): payload $payload"
+    falhas=$((falhas + 1))
+  fi
+done
+
 if [ "$falhas" -gt 0 ]; then
   echo "$falhas caso(s) falharam."
   exit 1

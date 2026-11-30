@@ -34,10 +34,17 @@ def main() -> None:
     except json.JSONDecodeError:
         bloquear("entrada do hook ilegível.")
 
+    if not isinstance(dados, dict):
+        bloquear("entrada do hook deve ser um objeto JSON.")
+
     if dados.get("tool_name") != "Bash":
         sys.exit(0)
 
-    comando = str((dados.get("tool_input") or {}).get("command", "")).strip()
+    tool_input = dados.get("tool_input")
+    if not isinstance(tool_input, dict):
+        bloquear("tool_input deve ser um objeto JSON.")
+
+    comando = str(tool_input.get("command", "")).strip()
     if not CARACTERES_PERMITIDOS.fullmatch(comando):
         bloquear(
             "use só letras, números, espaço e . / : @ ^ ~ = + , % - _ "
