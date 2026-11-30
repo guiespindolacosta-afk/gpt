@@ -163,7 +163,10 @@ class AuditoriaExecucao:
     eventos: list[dict[str, Any]] = field(default_factory=list)
     arquivos_modificados: list[str] = field(default_factory=list)
     comandos_executados: list[str] = field(default_factory=list)
+    comandos_validacao_executados: list[str] = field(default_factory=list)
+    validacao_pendente: bool = False
     tentativas_bloqueadas: list[str] = field(default_factory=list)
+    _comandos_em_curso: dict[str, str] = field(default_factory=dict, repr=False)
 
 
 @dataclass
@@ -241,6 +244,62 @@ def comando_perigoso(args: dict[str, Any]) -> bool:
     return False
 
 
+def _classificar_comando_correcao(
+    cmd: str,
+) -> Literal["validacao", "inspecao", "nao_permitido"]:
+    """Classifica comando permitido entre validação real ou inspeção somente leitura."""
+    try:
+        tokens = shlex.split(cmd)
+    except ValueError:
+        return "nao_permitido"
+    if not tokens:
+        return "nao_permitido"
+
+    executavel = _executavel_permitido(tokens[0])
+    if executavel is None:
+        return "nao_permitido"
+
+    if executavel in ("pytest", "ruff", "mypy"):
+        return "validacao"
+
+    if executavel in ("python", "python3"):
+        if len(tokens) >= 3 and tokens[1] == "-m" and tokens[2] in MODULOS_PYTHON_SEGUROS:
+            return "validacao"
+        return "nao_permitido"
+
+    if executavel == "uv":
+        if len(tokens) < 3 or tokens[1] != "run":
+            return "nao_permitido"
+        flags_uv_seguras = {"--no-sync", "--offline", "--quiet", "-q", "--isolated"}
+        idx = 2
+        while idx < len(tokens) and tokens[idx].startswith("-"):
+            if tokens[idx] not in flags_uv_seguras:
+                return "nao_permitido"
+            idx += 1
+        if idx >= len(tokens):
+            return "nao_permitido"
+        alvo = tokens[idx]
+        if alvo in ("pytest", "ruff", "mypy"):
+            return "validacao"
+        if alvo in ("python", "python3") and idx + 2 < len(tokens) and tokens[idx + 1] == "-m":
+            if tokens[idx + 2] in MODULOS_PYTHON_SEGUROS:
+                return "validacao"
+        return "nao_permitido"
+
+    if executavel == "git":
+        sub = next((t for t in tokens[1:] if not t.startswith("-")), "")
+        return "inspecao" if sub in SUBCOMANDOS_GIT_LEITURA else "nao_permitido"
+
+    return "nao_permitido"
+
+
+def eh_comando_validacao(cmd: str) -> bool:
+    """Retorna True apenas para comandos de teste, lint, typecheck ou compilação."""
+    if comando_perigoso({"CommandLine": cmd}):
+        return False
+    return _classificar_comando_correcao(cmd) == "validacao"
+
+
 def comando_seguro_correcao(
     args: dict[str, Any], workspace: Path | None = None
 ) -> bool:
@@ -252,50 +311,10 @@ def comando_seguro_correcao(
             _resolver_no_workspace(workspace, str(args["Cwd"]))
         except ValueError:
             return False
-
-    cmd = _extrair_comando(args)
-    try:
-        tokens = shlex.split(cmd)
-    except ValueError:
-        return False
-    if not tokens:
-        return False
-
-    executavel = _executavel_permitido(tokens[0])
-    if executavel is None:
-        return False
-
-    if executavel in ("pytest", "ruff", "mypy"):
-        return True
-
-    if executavel in ("python", "python3"):
-        if len(tokens) >= 3 and tokens[1] == "-m":
-            return tokens[2] in MODULOS_PYTHON_SEGUROS
-        return False
-
-    if executavel == "uv":
-        if len(tokens) < 3 or tokens[1] != "run":
-            return False
-        flags_uv_seguras = {"--no-sync", "--offline", "--quiet", "-q", "--isolated"}
-        idx = 2
-        while idx < len(tokens) and tokens[idx].startswith("-"):
-            if tokens[idx] not in flags_uv_seguras:
-                return False
-            idx += 1
-        if idx >= len(tokens):
-            return False
-        alvo = tokens[idx]
-        if alvo in ("pytest", "ruff", "mypy"):
-            return True
-        if alvo in ("python", "python3") and idx + 2 < len(tokens) and tokens[idx + 1] == "-m":
-            return tokens[idx + 2] in MODULOS_PYTHON_SEGUROS
-        return False
-
-    if executavel == "git":
-        sub = next((t for t in tokens[1:] if not t.startswith("-")), "")
-        return sub in SUBCOMANDOS_GIT_LEITURA
-
-    return False
+    return _classificar_comando_correcao(_extrair_comando(args)) in (
+        "validacao",
+        "inspecao",
+    )
 
 
 def criar_ferramentas_inspecao(workspace: Path) -> list[Any]:
@@ -346,7 +365,7 @@ def criar_ferramentas_inspecao(workspace: Path) -> list[Any]:
 
         def _git(*cmd_args: str) -> subprocess.CompletedProcess[str]:
             return subprocess.run(
-                ["git", *cmd_args],
+                ["git", "-c", "core.fsmonitor=false", *cmd_args],
                 cwd=raiz,
                 capture_output=True,
                 text=True,
@@ -363,21 +382,23 @@ def criar_ferramentas_inspecao(workspace: Path) -> list[Any]:
         blocos: list[str] = []
         if modo == "working-tree":
             st = _git("status", "--short")
-            diff_unstaged = _git("diff")
-            diff_staged = _git("diff", "--cached")
+            diff_unstaged = _git("diff", "--no-ext-diff", "--no-textconv")
+            diff_staged = _git("diff", "--no-ext-diff", "--no-textconv", "--cached")
             blocos.append(f"## git status --short\n{st.stdout or '(limpo)'}")
             blocos.append(f"## git diff (unstaged)\n{diff_unstaged.stdout or '(vazio)'}")
             blocos.append(f"## git diff --cached (staged)\n{diff_staged.stdout or '(vazio)'}")
         elif modo == "staged":
-            diff_staged = _git("diff", "--cached")
+            diff_staged = _git("diff", "--no-ext-diff", "--no-textconv", "--cached")
             blocos.append(f"## git diff --cached\n{diff_staged.stdout or '(vazio)'}")
         elif modo == "commit":
-            show = _git("show", "--stat", "--patch", base)
+            show = _git(
+                "show", "--no-ext-diff", "--no-textconv", "--stat", "--patch", base
+            )
             if show.returncode != 0:
                 return f"Erro ao consultar commit {base}: {show.stderr.strip()}"
             blocos.append(show.stdout)
         elif modo == "branch-diff":
-            diff = _git("diff", f"{base}...HEAD")
+            diff = _git("diff", "--no-ext-diff", "--no-textconv", f"{base}...HEAD")
             if diff.returncode != 0:
                 return f"Erro ao comparar {base}...HEAD: {diff.stderr.strip()}"
             blocos.append(diff.stdout or "(sem diferenças)")
@@ -450,15 +471,22 @@ def criar_hooks_auditoria(
                     motivo = f"[{auditoria.fase}] {erro}"
                     auditoria.tentativas_bloqueadas.append(f"{nome}: {motivo}")
                     return types.HookResult(allow=False, message=motivo)
-        if nome == types.BuiltinTools.RUN_COMMAND.value and tc.args.get("BypassSandbox"):
-            motivo = "BypassSandbox não é permitido."
-            auditoria.tentativas_bloqueadas.append(f"{nome}: {motivo}")
-            return types.HookResult(allow=False, message=motivo)
+        if nome == types.BuiltinTools.RUN_COMMAND.value:
+            if tc.args.get("BypassSandbox"):
+                motivo = "BypassSandbox não é permitido."
+                auditoria.tentativas_bloqueadas.append(f"{nome}: {motivo}")
+                return types.HookResult(allow=False, message=motivo)
+            auditoria._comandos_em_curso[tc.id or "__ultimo__"] = _extrair_comando(tc.args)
         return types.HookResult(allow=True)
 
     @hooks.post_tool_call
     async def auditoria_pos(res: types.ToolResult) -> None:
         nome = _nome_ferramenta(res.name)
+        cmd_executado = (
+            auditoria._comandos_em_curso.pop(res.id or "__ultimo__", "")
+            if nome == types.BuiltinTools.RUN_COMMAND.value
+            else ""
+        )
         auditoria.eventos.append(
             {
                 "ferramenta": nome,
@@ -472,9 +500,13 @@ def criar_hooks_auditoria(
             types.BuiltinTools.CREATE_FILE.value,
         ):
             auditoria.arquivos_modificados.append(nome)
+            auditoria.validacao_pendente = True
         elif nome == types.BuiltinTools.RUN_COMMAND.value:
             bruto = getattr(res.result, "output", res.result)
             auditoria.comandos_executados.append(str(bruto or "")[:500])
+            if eh_comando_validacao(cmd_executado):
+                auditoria.comandos_validacao_executados.append(cmd_executado)
+                auditoria.validacao_pendente = False
 
     @hooks.on_tool_error
     async def orientar_erro_ferramenta(exc: Exception) -> str | None:
@@ -501,15 +533,15 @@ def criar_hooks_auditoria(
                 data.stop_reason == types.StopReason.UNSPECIFIED
                 and not data.error_message
                 and data.continuation_count == 0
-                and auditoria.arquivos_modificados
-                and not auditoria.comandos_executados
+                and auditoria.validacao_pendente
             ):
                 return types.StopHookResult(
                     decision=types.StopDecision.CONTINUE,
                     reason=(
-                        "Arquivos foram modificados, mas nenhum comando de validação "
-                        "foi executado ainda. Rode os testes ou verificações pertinentes "
-                        "(ex.: pytest ou py_compile) via run_command antes de finalizar."
+                        "Arquivos foram modificados após a última validação (ou nenhum "
+                        "comando de validação foi executado ainda). Rode os testes ou "
+                        "verificações pertinentes (ex.: pytest, unittest ou py_compile) "
+                        "via run_command antes de finalizar."
                     ),
                 )
             return types.StopHookResult(decision=types.StopDecision.ALLOW_STOP)
