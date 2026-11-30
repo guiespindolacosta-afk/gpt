@@ -72,7 +72,8 @@ jobs:
           "$RUNNER_TEMP/agy-venv/bin/python" -m pip install -r estudos/antigravity-revisao/requirements.txt
 
       - name: Rodar testes do agente
-        run: "$RUNNER_TEMP/agy-venv/bin/pytest" -v estudos/antigravity-revisao/test_agente_revisao.py
+        run: |
+          "$RUNNER_TEMP/agy-venv/bin/pytest" -v estudos/antigravity-revisao/test_agente_revisao.py
 
   executar:
     name: Executar agente de revisão e correção
