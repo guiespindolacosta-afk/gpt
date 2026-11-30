@@ -24,6 +24,8 @@ checar 0 'git log --oneline -5'
 checar 0 'git status'
 checar 0 'git show HEAD:AGENTS.md'
 checar 0 'git merge-base HEAD main'
+checar 0 'git log --format=%h_%s -3 HEAD~2..HEAD'
+checar 0 'git diff --stat HEAD^ estudos/notas-dos-agentes.md'
 
 # Bloqueados
 checar 2 'git branch -D main'
@@ -39,6 +41,15 @@ checar 2 'git show $(touch x)'
 checar 2 'git show `touch x`'
 checar 2 'rm -rf .'
 checar 2 'git -C /tmp diff'
+# Expansões do shell que reconstroem uma opção proibida (review do Codex no #64).
+checar 2 'git diff HEAD~ HEAD --${0:+output}=/tmp/x'
+checar 2 'git diff --{output=/tmp/x,}'
+checar 2 'git diff --outp?t=/tmp/x'
+checar 2 'git diff --outp[u]t=/tmp/x'
+checar 2 'git diff --out\put=/tmp/x'
+checar 2 'git diff --"output"=/tmp/x'
+checar 2 "git diff --'output'=/tmp/x"
+checar 2 'git diff $HOME'
 
 # Outras ferramentas passam sem checagem.
 set +e
