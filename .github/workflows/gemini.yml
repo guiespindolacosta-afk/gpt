@@ -1,0 +1,111 @@
+# Gemini CLI no GitHub: responde quando alguém escreve @gemini num issue ou PR,
+# ou pelo celular em Actions → Gemini Assistant → Run workflow (campo "prompt").
+# A resposta volta como comentário no issue/PR; no Run workflow, aparece no resumo da execução.
+#
+# Para ligar, em Settings → Secrets and variables → Actions:
+#   aba Secrets:   GEMINI_API_KEY      (chave gerada no Google AI Studio)
+#   aba Variables: GEMINI_ENABLED=true (interruptor; sem ela o job fica pulado)
+# Opcionais (aba Variables): GEMINI_CLI_VERSION (padrão "latest") e GEMINI_DEBUG=true.
+#
+# Regras do agente: GEMINI.md e AGENTS.md na raiz.
+name: Gemini Assistant
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+  issues:
+    types: [opened]
+  workflow_dispatch:
+    inputs:
+      prompt:
+        description: "Instrução manual para o Gemini executar"
+        required: true
+        type: string
+
+# Uma execução por vez em cada issue/PR, para dois acionamentos seguidos não rodarem juntos.
+concurrency:
+  group: gemini-${{ github.event.issue.number || github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: false
+
+# Nada por padrão; o job pede só o que usa.
+permissions: {}
+
+jobs:
+  gemini:
+    name: Run Gemini CLI
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Desligado sem GEMINI_ENABLED=true. Trava de confiança: quem escreveu o texto com @gemini
+    # precisa ser dono, membro ou colaborador (num comentário, o autor do comentário; num issue
+    # novo, o autor do issue). Bots, inclusive o Claude e o Codex, ficam de fora.
+    if: |
+      vars.GEMINI_ENABLED == 'true' && (
+        github.event_name == 'workflow_dispatch' || (
+          contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'),
+            github.event_name == 'issues' && github.event.issue.author_association ||
+            github.event.comment.author_association) && (
+            (github.event_name == 'issues' && contains(github.event.issue.body, '@gemini')) ||
+            (github.event_name != 'issues' && contains(github.event.comment.body, '@gemini'))
+          )
+        )
+      )
+    permissions:
+      contents: write        # criar branches gemini/ com mudanças
+      issues: write          # comentar em issues
+      pull-requests: write   # comentar e abrir PRs
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gemini CLI
+        id: gemini_cli
+        uses: google-github-actions/run-gemini-cli@f77273f4c914e4bf38440cf36a0369cb64a37489 # v0.1.22
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+          gemini_cli_version: ${{ vars.GEMINI_CLI_VERSION || 'latest' }}
+          gemini_debug: ${{ vars.GEMINI_DEBUG == 'true' }}
+          workflow_name: ${{ github.workflow }}
+          prompt: |
+            Voce e o agente Gemini atuando no repositorio guiespindolacosta-afk/gpt.
+            Siga rigorosamente GEMINI.md e AGENTS.md na raiz do repositorio.
+
+            Regras obrigatorias de seguranca e governanca:
+            - Nunca faca push direto na branch main. Trabalhe apenas em branches com prefixo gemini/.
+            - Nunca execute merge, exclusao de branches/arquivos ou alteracao de segredos sem autorizacao explicita de guiespindolacosta-afk.
+            - Nunca escreva @claude, @codex ou @gemini literalmente em comentarios, commits ou corpos de PR (evite loops com claude.yml e chatgpt-codex-connector).
+            - Para citar outros agentes, escreva sem @ (ex.: Claude, Codex, Gemini).
+            - Nao publique comentarios voce mesmo: sua resposta final e publicada automaticamente pelo workflow.
+            - Responda em portugues brasileiro de forma direta e objetiva.
+
+            Contexto do evento:
+            - Evento: ${{ github.event_name }}
+            - Repositorio: ${{ github.repository }}
+            - Autor: ${{ github.actor }}
+            - Issue/PR: ${{ github.event.issue.number || github.event.pull_request.number || 'N/A' }}
+
+            Pedido recebido:
+            ${{ inputs.prompt || github.event.comment.body || github.event.issue.body }}
+
+      # Publica a resposta no issue/PR que acionou o Gemini. Tira o @ de @claude, @codex e @gemini
+      # para a resposta não acordar outro agente (a regra também está no prompt; aqui é garantida).
+      # No Run workflow não há issue: a resposta fica no resumo da execução, que a ação já escreve.
+      - name: Publicar resposta
+        if: always() && (github.event.issue.number || github.event.pull_request.number)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMERO: ${{ github.event.issue.number || github.event.pull_request.number }}
+          RESPOSTA: ${{ steps.gemini_cli.outputs.summary }}
+          RESULTADO: ${{ steps.gemini_cli.outcome }}
+          LOG: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ "$RESULTADO" != "success" ] || [ -z "$RESPOSTA" ]; then
+            RESPOSTA="O Gemini não conseguiu concluir. Log da execução: $LOG"
+          fi
+          printf '%s\n' "$RESPOSTA" | sed -E 's/@(claude|codex|gemini)/\1/Ig' > "$RUNNER_TEMP/resposta.md"
+          gh api "repos/$GITHUB_REPOSITORY/issues/$NUMERO/comments" -F body=@"$RUNNER_TEMP/resposta.md" --silent

@@ -30,6 +30,7 @@ https://app.notion.com/p/418d0d90dabf81678935e234b8d2961c
 - Codex na nuvem: leitura do Guide, memória e Ponte confirmada em 29/11/2026; a escrita não foi testada nessa auditoria. O conector GitHub pode criar branch e PR quando disponível.
 - Codex CLI: acesso ao Notion ainda não testado. Uma conexão autenticada em outro ambiente não o comprova.
 - Claude no GitHub Actions (`.github/workflows/claude.yml`): depende de credencial configurada; execução ainda não testada.
+- Gemini no GitHub Actions (`.github/workflows/gemini.yml`, regras em `GEMINI.md`): depende da variável `GEMINI_ENABLED` e do segredo `GEMINI_API_KEY`; execução ainda não testada.
 
 ## Trabalho
 
