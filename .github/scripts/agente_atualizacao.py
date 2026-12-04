@@ -128,7 +128,8 @@ def ler_arquivo(caminho: str) -> str:
     if alvo is None or not alvo.is_file():
         return "Arquivo não encontrado no repositório."
     try:
-        return alvo.read_text(encoding="utf-8", errors="replace")[:LIMITE_LEITURA]
+        with alvo.open(encoding="utf-8", errors="replace") as arquivo:
+            return arquivo.read(LIMITE_LEITURA)
     except OSError as erro:
         return f"Erro ao ler {caminho}: {erro}"
 
@@ -162,9 +163,9 @@ def escrever_arquivo(caminho: str, conteudo: str) -> str:
 def _baixar(url: str, aceitar: str = "*/*", autenticar_github: bool = False) -> str:
     cabecalhos = {"User-Agent": "agente-atualizacao", "Accept": aceitar}
     token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
-    if autenticar_github and token and url.startswith("https://api.github.com/"):
-        cabecalhos["Authorization"] = f"Bearer {token}"
     requisicao = urllib.request.Request(url, headers=cabecalhos)
+    if autenticar_github and token and url.startswith("https://api.github.com/"):
+        requisicao.add_unredirected_header("Authorization", f"Bearer {token}")
     with urllib.request.urlopen(requisicao, timeout=30) as resposta:
         return resposta.read().decode("utf-8", errors="replace")
 
@@ -186,6 +187,9 @@ def consultar_repositorio_github(repositorio: str, caminho: str = "") -> str:
         return f"Caminho inválido no repositório: {caminho!r}."
     caminho_url = "/".join(urllib.parse.quote(s, safe="") for s in segmentos)
     base = f"https://api.github.com/repos/{repositorio}"
+    url_conteudo = f"{base}/contents"
+    if caminho_url:
+        url_conteudo += f"/{caminho_url}"
     try:
         info = json.loads(_baixar(base, autenticar_github=True))
         situacao = {
@@ -195,9 +199,11 @@ def consultar_repositorio_github(repositorio: str, caminho: str = "") -> str:
             "ultimo_push": info.get("pushed_at"),
             "branch_padrao": info.get("default_branch"),
         }
-        conteudo = json.loads(
-            _baixar(f"{base}/contents/{caminho_url}", autenticar_github=True)
-        )
+        conteudo = json.loads(_baixar(url_conteudo, autenticar_github=True))
+        if not isinstance(conteudo, list):
+            situacao["arquivo"] = _baixar(
+                url_conteudo, "application/vnd.github.raw+json", autenticar_github=True
+            )[:LIMITE_LEITURA]
     except urllib.error.HTTPError as erro:
         if erro.code == 404:
             return f"Não encontrado (404): {repositorio}/{caminho}"
@@ -210,16 +216,10 @@ def consultar_repositorio_github(repositorio: str, caminho: str = "") -> str:
         if not segmentos:
             try:
                 situacao["readme"] = _baixar(
-                    f"{base}/readme", "application/vnd.github.raw", autenticar_github=True
+                    f"{base}/readme", "application/vnd.github.raw+json", autenticar_github=True
                 )[:LIMITE_LEITURA]
             except Exception:
                 situacao["readme"] = None
-    else:
-        situacao["arquivo"] = _baixar(
-            f"{base}/contents/{caminho_url}",
-            "application/vnd.github.raw",
-            autenticar_github=True,
-        )[:LIMITE_LEITURA]
     return json.dumps(situacao, ensure_ascii=False)
 
 
@@ -407,7 +407,22 @@ def main() -> None:
         rodar("git", "fetch", "origin", "main")
         rodar("git", "switch", "--detach", "origin/main")
 
-    resumo = executar_agente(hoje)
+    from google.genai.errors import ClientError
+
+    try:
+        resumo = executar_agente(hoje)
+    except ClientError as erro:
+        if erro.code != 429:
+            raise
+        if "monthly spending cap" in (erro.message or "").lower():
+            raise SystemExit(
+                "Gemini atingiu o limite mensal de gastos do projeto. "
+                "Consulte https://ai.studio/spend."
+            ) from None
+        raise SystemExit(
+            "Gemini atingiu um limite de uso (HTTP 429). "
+            "Consulte as cotas do projeto no Google AI Studio."
+        ) from None
 
     alterados = arquivos_alterados()
     if not alterados:

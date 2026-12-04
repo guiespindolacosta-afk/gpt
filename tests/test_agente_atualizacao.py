@@ -2,6 +2,7 @@ import importlib.util
 import io
 import json
 from pathlib import Path
+from urllib.error import HTTPError
 
 _caminho = Path(__file__).resolve().parents[1] / ".github" / "scripts" / "agente_atualizacao.py"
 _spec = importlib.util.spec_from_file_location("agente_atualizacao", _caminho)
@@ -45,7 +46,7 @@ def test_consultar_repositorio_github_bloqueia_traversal_e_codifica_caminho(monk
         chamadas.append((url, aceitar, autenticar_github))
         if url.endswith("/repos/owner/repo"):
             return json.dumps({"full_name": "owner/repo", "archived": False})
-        if aceitar == "application/vnd.github.raw":
+        if aceitar == "application/vnd.github.raw+json":
             return "conteudo do arquivo"
         return json.dumps({"type": "file", "path": "docs/guia v1.md"})
 
@@ -61,6 +62,19 @@ def test_consultar_repositorio_github_bloqueia_traversal_e_codifica_caminho(monk
     assert ok["arquivo"] == "conteudo do arquivo"
     assert chamadas[1][0] == "https://api.github.com/repos/owner/repo/contents/docs/guia%20v1.md%3Fref%3Dx"
     assert all(auth is True for _, _, auth in chamadas)
+
+
+def test_consultar_repositorio_trata_arquivo_removido_durante_consulta(monkeypatch):
+    def fake_baixar(url, aceitar="*/*", autenticar_github=False):
+        if aceitar == "application/vnd.github.raw+json":
+            raise HTTPError(url, 404, "Not Found", {}, None)
+        return "{}"
+
+    monkeypatch.setattr(agente_atualizacao, "_baixar", fake_baixar)
+
+    assert agente_atualizacao.consultar_repositorio_github("owner/repo", "guia.md") == (
+        "Não encontrado (404): owner/repo/guia.md"
+    )
 
 
 def test_ler_pagina_web_nao_envia_token_github(monkeypatch):
@@ -93,10 +107,11 @@ def test_ler_e_escrever_arquivo_tratam_binario_e_diretorio(tmp_path, monkeypatch
     subpasta = estudos / "pasta"
     subpasta.mkdir()
     binario = estudos / "dados.bin"
-    binario.write_bytes(b"abc\xff\xfe123")
+    binario.write_bytes(b"abc\xff\xfe123" + b"x" * agente_atualizacao.LIMITE_LEITURA)
 
     lido = agente_atualizacao.ler_arquivo("estudos/dados.bin")
-    assert "abc" in lido and "123" in lido
+    assert lido.startswith("abc\ufffd\ufffd123")
+    assert len(lido) == agente_atualizacao.LIMITE_LEITURA
 
     res_dir = agente_atualizacao.escrever_arquivo("estudos/pasta", "conteudo")
     assert "diretório" in res_dir

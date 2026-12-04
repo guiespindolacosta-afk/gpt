@@ -3,9 +3,18 @@
   "dependencies": {
     "@openai/agents": "^0.22.0",
     "ajv": "^8.20.0",
-    "listr2": "^9.0.1"
+    "listr2": "^9.0.1",
+    "tsx": "^4.20.3"
   },
   "scripts": {
     "start": "tsx index.ts"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "overrides": {
+    "@openai/agents-core": {
+      "tar": "8.0.2"
+    }
   }
 }
