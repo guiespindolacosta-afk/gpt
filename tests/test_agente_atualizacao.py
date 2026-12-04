@@ -1,8 +1,12 @@
 import importlib.util
 import io
 import json
+import sys
 from pathlib import Path
+from types import SimpleNamespace
 from urllib.error import HTTPError
+
+import pytest
 
 _caminho = Path(__file__).resolve().parents[1] / ".github" / "scripts" / "agente_atualizacao.py"
 _spec = importlib.util.spec_from_file_location("agente_atualizacao", _caminho)
@@ -115,3 +119,31 @@ def test_ler_e_escrever_arquivo_tratam_binario_e_diretorio(tmp_path, monkeypatch
 
     res_dir = agente_atualizacao.escrever_arquivo("estudos/pasta", "conteudo")
     assert "diretório" in res_dir
+
+
+def test_ferramenta_nao_le_metadados_do_git(tmp_path, monkeypatch):
+    monkeypatch.setattr(agente_atualizacao, "RAIZ", tmp_path.resolve())
+    metadados = tmp_path / ".git"
+    metadados.mkdir()
+    (metadados / "config").write_text("configuração de teste", encoding="utf-8")
+
+    assert agente_atualizacao.ler_arquivo(".git/config") == "Arquivo não encontrado no repositório."
+    assert agente_atualizacao.listar_arquivos(".git") == "Pasta não encontrada no repositório."
+
+
+def test_limite_mensal_do_gemini_tem_mensagem_especifica(monkeypatch):
+    class ClientError(Exception):
+        code = 429
+        message = "Your project has exceeded its monthly spending cap."
+
+    def executar(hoje):
+        raise ClientError()
+
+    monkeypatch.setitem(sys.modules, "google.genai.errors", SimpleNamespace(ClientError=ClientError))
+    monkeypatch.setattr(sys, "argv", ["agente_atualizacao.py", "--teste"])
+    monkeypatch.setenv("GEMINI_API_KEY", "chave-de-teste")
+    monkeypatch.setattr(agente_atualizacao, "arquivos_alterados", lambda: [])
+    monkeypatch.setattr(agente_atualizacao, "executar_agente", executar)
+
+    with pytest.raises(SystemExit, match="limite mensal de gastos"):
+        agente_atualizacao.main()

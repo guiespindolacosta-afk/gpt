@@ -88,7 +88,9 @@ class Resumo(BaseModel):
 
 def _caminho_no_repo(caminho: str) -> Path | None:
     alvo = (RAIZ / caminho).resolve()
-    return alvo if alvo.is_relative_to(RAIZ) else None
+    if not alvo.is_relative_to(RAIZ) or ".git" in alvo.relative_to(RAIZ).parts:
+        return None
+    return alvo
 
 
 def caminho_editavel(caminho: str) -> bool:
@@ -112,7 +114,7 @@ def listar_arquivos(pasta: str) -> str:
     itens = sorted(
         p.relative_to(RAIZ).as_posix()
         for p in alvo.rglob("*")
-        if p.is_file() and ".git" not in p.parts
+        if ".git" not in p.relative_to(RAIZ).parts and p.is_file()
     )
     return "\n".join(itens[:300])
 

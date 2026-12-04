@@ -100,7 +100,8 @@ def is_not_builtin_tool(
 def create_api_server(
     infer_next_token: Callable[[list[int], float], int], encoding: HarmonyEncoding
 ) -> FastAPI:
-    app = FastAPI()
+    # FastAPI 0.165.1's native logs use an API removed by OpenTelemetry 1.46.
+    app = FastAPI(telemetry={"logs": False})
 
     @app.exception_handler(RequestValidationError)
     async def log_validation_error(request: Request, exc: RequestValidationError):
