@@ -22,7 +22,7 @@
     "github-mcp-server": {
       "fonte": "github",
       "pacote": "github/github-mcp-server",
-      "versao": "",
+      "versao": "v2.3.0",
       "notas": "https://github.com/github/github-mcp-server/releases"
     }
   }
