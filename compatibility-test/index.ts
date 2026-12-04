@@ -26,7 +26,7 @@ async function main() {
       streaming: { type: "boolean", short: "s", default: false },
       maxTurns: { type: "string", short: "t", default: "10" },
       n: { type: "string", short: "n" },
-      strict: { type: "boolean", short: "s", default: false },
+      strict: { type: "boolean", default: false },
       tries: { type: "string", short: "k", default: "1" },
     },
   });
@@ -38,10 +38,13 @@ async function main() {
   const triesRaw = args.values.tries as string | undefined;
   const tries = triesRaw != null ? Number(triesRaw) : 1;
   const limit = nRaw != null ? Number(nRaw) : undefined;
-  if (limit != null && (!Number.isFinite(limit) || limit <= 0)) {
-    console.error("--n must be a positive integer");
-    process.exitCode = 1;
-    return;
+  const numericOptions = { n: limit, tries, maxTurns };
+  for (const [option, value] of Object.entries(numericOptions)) {
+    if (value !== undefined && (!Number.isSafeInteger(value) || value <= 0)) {
+      console.error(`--${option} must be a positive integer`);
+      process.exitCode = 1;
+      return;
+    }
   }
 
   if (!casesPathArg) {
@@ -159,7 +162,7 @@ async function main() {
   const listr = new Listr<{
     output: string;
   }>(
-    selectedLines.flatMap((line, index) => {
+    selectedLines.flatMap((_, index) => {
       return Array.from({ length: tries }, (_, attempt) => ({
         title: `Processing case ${index} (attempt ${attempt + 1})`,
         task: async (_, task) => {
