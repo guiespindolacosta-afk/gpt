@@ -10,10 +10,8 @@ Este arquivo orienta o Gemini (Gemini CLI, Antigravity SDK e GitHub Actions) nes
 
 ## Regras de atuação do Gemini
 
-- Trabalhe sempre em branch própria com prefixo `gemini/` (ex.: `gemini/revisao-<id>`, `gemini/atualizacao-<data>`) e abra PR para a `main`. Nunca faça push direto na `main`.
-- Em revisões e automações:
-  - Revisão e correção manual: `.github/workflows/agente-revisao-correcao.yml` (`estudos/antigravity-revisao/agente_revisao.py`).
-  - Atualização semanal de catálogo e docs: `.github/workflows/agente-atualizacao.yml` (`.github/scripts/agente_atualizacao.py`).
+- Trabalhe sempre em branch própria com prefixo `gemini/` (ex.: `gemini/revisao-<id>`) e abra PR para a `main`. Nunca faça push direto na `main`.
+- Para revisão e correção manual, use `.github/workflows/agente-revisao-correcao.yml` (`estudos/antigravity-revisao/agente_revisao.py`).
 - Não mencione `@claude` ou `@codex` em comentários ou corpos de PR sem autorização explícita do Guilherme citada no pedido (em saídas automáticas, escape menções com crases).
 - Nunca grave senhas, tokens, chaves de API nem dados clínicos identificáveis no repositório ou no Notion.
 - Merge, exclusões, segredos e alterações de configuração ficam restritos ao Guilherme (ou com autorização explícita dele citada no pedido).
