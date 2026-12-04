@@ -51,3 +51,21 @@ def test_main_avisa_versao_nova_e_servidor_fora(tmp_path, monkeypatch):
     monkeypatch.setattr(vc, "versao_publicada", lambda fonte, pacote: "1.0.0")
     monkeypatch.setattr(vc, "status_mcp", lambda url: None)
     assert vc.main(str(versoes), str(mcp)) == 1
+
+
+def test_main_falha_quando_nao_consegue_ler_a_versao(tmp_path, monkeypatch):
+    versoes = tmp_path / "conexoes.json"
+    versoes.write_text(
+        '{"versoes": {"x": {"fonte": "npm", "pacote": "x", "versao": "1.0.0", "notas": "n"}}}',
+        encoding="utf-8",
+    )
+    mcp = tmp_path / "mcp.json"
+    mcp.write_text('{"mcpServers": {"a": {"url": "https://a"}}}', encoding="utf-8")
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
+
+    def falha(fonte, pacote):
+        raise TimeoutError("sem resposta")
+
+    monkeypatch.setattr(vc, "versao_publicada", falha)
+    monkeypatch.setattr(vc, "status_mcp", lambda url: 200)
+    assert vc.main(str(versoes), str(mcp)) == 1

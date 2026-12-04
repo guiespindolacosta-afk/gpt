@@ -9,7 +9,8 @@ Faz duas verificações, só com a biblioteca padrão:
 Uso:
   python verificar_conexoes.py [conexoes.json] [.mcp.json]
 
-Sai com 1 (e ::error::/::warning:: para o GitHub) se houver versão nova ou servidor fora do ar;
+Sai com 1 (e ::error:: para o GitHub) se houver versão nova, versão que não deu para ler
+ou servidor fora do ar;
 o workflow falha e o GitHub manda o e-mail de aviso. Sai com 0 se nada mudou.
 Nenhum token é enviado aos servidores MCP: só se testa se respondem.
 """
@@ -92,8 +93,9 @@ def main(caminho_versoes: str = ".github/conexoes.json", caminho_mcp: str = ".mc
         anotada = item.get("versao", "")
         try:
             publicada = versao_publicada(item["fonte"], item["pacote"])
-        except Exception as erro:  # rede ou formato: avisa sem derrubar as outras verificações
-            print(f"::warning::{nome}: não consegui ler a versão publicada ({erro})")
+        except Exception as erro:  # rede ou formato: conta como problema, mas segue com as outras
+            problemas += 1
+            print(f"::error::{nome}: não consegui ler a versão publicada ({erro}); versão não verificada.")
             linhas.append(f"| {nome} | {anotada or '—'} | ? | não verificado |")
             continue
         if comparar(anotada, publicada):
