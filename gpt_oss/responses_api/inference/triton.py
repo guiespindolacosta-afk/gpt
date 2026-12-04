@@ -1,12 +1,11 @@
-import datetime
 import os
 from typing import Callable
 
 os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
 import torch
-import torch.distributed as dist
+import torch.distributed as dist  # noqa: F401  # mantido: inicializa torch.distributed (código de GPU, não testado aqui)
 
-from gpt_oss.triton.model import Cache, ModelConfig, Transformer
+from gpt_oss.triton.model import Cache, Transformer
 
 DEFAULT_TEMPERATURE = 0.0
 CONTEXT = 16_384
@@ -73,7 +72,7 @@ def get_infer_next_token(model, device):
         tokens_so_far = lcp(tokens_so_far, tokens)
         for cache in caches:
             cache.truncate(len(tokens_so_far))
-        all_tokens = tokens  # for pdb
+        all_tokens = tokens  # noqa: F841  # for pdb
         tokens = tokens[len(tokens_so_far) :]
 
         if len(tokens) > 1:
