@@ -3,7 +3,9 @@
 # - overrides.tar em compatibility-test e examples/agents-sdk-js.
 # Cada job testa o projeto sem a trava, com as versões mais novas. Se funcionar,
 # o job FALHA de propósito com uma mensagem dizendo qual trava pode sair; a falha
-# gera o e-mail de aviso do GitHub. Verde quer dizer que as travas ainda são necessárias.
+# gera o e-mail de aviso do GitHub. Verde quer dizer que as travas ainda são necessárias
+# (ou que já foram removidas: sem trava, o job não tem o que verificar e sai verde).
+# Também falha se, sem a trava, algum teste quebrar por um motivo diferente do conhecido.
 name: Verificar travas de versão
 
 on:
@@ -14,6 +16,7 @@ on:
     paths:
       - ".github/workflows/verificar-travas.yml"
       - ".github/scripts/verificar_trava_tar.mjs"
+      - ".github/scripts/verificar_trava_otel.py"
 
 permissions:
   contents: read
@@ -39,6 +42,9 @@ jobs:
 
       - name: Testar a API com FastAPI e opentelemetry-api mais novos, sem a trava
         run: |
+          if ! python .github/scripts/verificar_trava_otel.py presente; then
+            exit 0
+          fi
           uv venv "$RUNNER_TEMP/sem-trava"
           export VIRTUAL_ENV="$RUNNER_TEMP/sem-trava"
           uv pip install ".[test]"
@@ -46,17 +52,10 @@ jobs:
           uv pip install --no-config --upgrade fastapi opentelemetry-api
           versoes=$("$VIRTUAL_ENV/bin/python" -c "import importlib.metadata as m; print('fastapi', m.version('fastapi'), '/ opentelemetry-api', m.version('opentelemetry-api'))")
           echo "$versoes"
-          if saida=$("$VIRTUAL_ENV/bin/python" -m pytest -q -p no:cacheprovider tests/test_responses_api.py tests/test_api_endpoints.py 2>&1); then
-            echo "::error title=Trava do opentelemetry-api pode sair::Os testes da API passam com $versoes. Remova constraint-dependencies de [tool.uv] em pyproject.toml."
-            exit 1
-          fi
-          # Só conta como "trava necessária" se a falha for a incompatibilidade conhecida.
-          if ! grep -q "get_logger() takes" <<< "$saida"; then
-            echo "$saida" | tail -40
-            echo "::error title=Testes falharam por outro motivo::Sem a trava ($versoes), os testes da API falham por um motivo diferente do get_logger. Veja o log."
-            exit 1
-          fi
-          echo "Trava ainda necessária: os testes da API falham com $versoes (get_logger incompatível)."
+          # O resultado de cada teste vai para o JUnit; o script decide pelo conjunto.
+          "$VIRTUAL_ENV/bin/python" -m pytest -q -p no:cacheprovider --junitxml="$RUNNER_TEMP/junit.xml" \
+            tests/test_responses_api.py tests/test_api_endpoints.py || true
+          python .github/scripts/verificar_trava_otel.py classificar "$RUNNER_TEMP/junit.xml" "$versoes"
 
   tar:
     name: Override do tar (${{ matrix.directory }})
