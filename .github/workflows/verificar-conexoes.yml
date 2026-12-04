@@ -16,6 +16,7 @@ on:
       - ".github/workflows/verificar-conexoes.yml"
       - ".github/scripts/verificar_conexoes.py"
       - ".github/conexoes.json"
+      - ".mcp.json"
 
 permissions:
   contents: read
