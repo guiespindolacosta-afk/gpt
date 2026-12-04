@@ -9,7 +9,7 @@ from triton_kernels.matmul_ogs import matmul_ogs
 from triton_kernels.numerics import InFlexData
 from triton_kernels.routing import routing
 from triton_kernels.tensor import convert_layout
-from triton_kernels.tensor_details.layout import StridedLayout, HopperMXScaleLayout, HopperMXValueLayout
+from triton_kernels.tensor_details.layout import StridedLayout, HopperMXValueLayout
 from triton_kernels.tensor import wrap_torch_tensor, FP4
 
 

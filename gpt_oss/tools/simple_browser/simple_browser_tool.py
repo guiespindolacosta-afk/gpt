@@ -1,11 +1,10 @@
 import contextvars
-import dataclasses
 import functools
 import itertools
 import json
 import re
 import textwrap
-from typing import Any, AsyncIterator, Callable, ParamSpec, Sequence
+from typing import Any, AsyncIterator, Callable, ParamSpec
 from urllib.parse import quote, unquote
 
 import pydantic
@@ -31,7 +30,6 @@ from .backend import (
 )
 from .page_contents import Extract, PageContents
 from ..browser_tokenization import (
-    Tokens,
     get_tokens,
     token_vocabulary_lengths as _tiktoken_vocabulary_lengths,
 )
@@ -422,7 +420,6 @@ sources=""" + self.backend.source
 
     def make_error_message(self, error: Exception) -> Message:
         """Uses the message creation codepath from the base class."""
-        error_name = error.__class__.__name__
         content = TextContent(text=str(error))
         return self.make_response(content=content)
 
@@ -631,7 +628,6 @@ sources=""" + self.backend.source
         new_content = ""
         last_idx = 0
         annotations = []
-        running_offset = 0  # Offset due to length changes in replacements
 
         for m in matches:
             cursor = m["cursor"]

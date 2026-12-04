@@ -1,5 +1,5 @@
 import pytest
-from typing import Generator, Any
+from typing import Any
 from unittest import mock
 from aiohttp import ClientSession
 

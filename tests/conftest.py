@@ -1,8 +1,8 @@
 import os
 import sys
 import pytest
-from typing import Generator, Any
-from unittest.mock import Mock, MagicMock
+from typing import Generator
+from unittest.mock import MagicMock
 from fastapi.testclient import TestClient
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))

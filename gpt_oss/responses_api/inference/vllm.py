@@ -4,7 +4,7 @@ one token at a time to mimic the behavior of the Triton implementation.
 """
 
 import os
-from typing import Callable, List, Optional
+from typing import Callable, List
 
 # vLLM imports
 from vllm import LLM, SamplingParams

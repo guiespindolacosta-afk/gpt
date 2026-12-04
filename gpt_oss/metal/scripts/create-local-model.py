@@ -3,7 +3,6 @@ import os
 import math
 import sys
 import json
-import itertools
 import struct
 from uuid import UUID
 
