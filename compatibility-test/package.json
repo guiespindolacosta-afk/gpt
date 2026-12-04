@@ -7,5 +7,8 @@
   },
   "scripts": {
     "start": "tsx index.ts"
+  },
+  "overrides": {
+    "tar": "^8.1.2"
   }
 }
