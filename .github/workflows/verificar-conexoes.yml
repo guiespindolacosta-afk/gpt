@@ -1,0 +1,44 @@
+# Avisa quando muda algo nas conexões dos agentes, o que o Dependabot não cobre:
+# - versões novas do Claude Code, Codex CLI, Gemini CLI e do servidor MCP do GitHub
+#   (comparadas com .github/conexoes.json);
+# - servidores MCP do .mcp.json (Notion, GitHub, Context7, OpenAI Docs, Figma, Canva) fora do ar.
+# Se houver novidade, o job FALHA de propósito e o GitHub manda o e-mail de aviso; o resumo
+# da execução mostra a tabela. Depois de ler as notas, atualize a versão em conexoes.json num PR.
+# As actions (claude-code-action, run-gemini-cli) e as dependências npm/pip ficam com o Dependabot.
+name: Verificar conexões dos agentes
+
+on:
+  schedule:
+    - cron: "23 11 * * 1" # segundas, 08:23 em Brasília
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/verificar-conexoes.yml"
+      - ".github/scripts/verificar_conexoes.py"
+      - ".github/conexoes.json"
+      - ".mcp.json"
+
+permissions:
+  contents: read
+
+jobs:
+  conexoes:
+    name: Versões e servidores MCP
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Comparar versões e testar os servidores MCP
+        env:
+          # Só para ler releases públicas sem esbarrar no limite anônimo da API.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python .github/scripts/verificar_conexoes.py

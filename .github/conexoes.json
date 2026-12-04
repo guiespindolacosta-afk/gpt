@@ -1,0 +1,29 @@
+{
+  "_leia": "Versões já conferidas das ferramentas dos agentes. O workflow verificar-conexoes.yml compara com a mais nova publicada e falha (gerando e-mail) quando há versão nova. Depois de ler as notas da versão, atualize o número aqui num PR.",
+  "versoes": {
+    "claude-code": {
+      "fonte": "npm",
+      "pacote": "@anthropic-ai/claude-code",
+      "versao": "2.1.337",
+      "notas": "https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md"
+    },
+    "codex-cli": {
+      "fonte": "npm",
+      "pacote": "@openai/codex",
+      "versao": "0.174.0",
+      "notas": "https://github.com/openai/codex/releases"
+    },
+    "gemini-cli": {
+      "fonte": "npm",
+      "pacote": "@google/gemini-cli",
+      "versao": "0.72.0",
+      "notas": "https://github.com/google-gemini/gemini-cli/releases"
+    },
+    "github-mcp-server": {
+      "fonte": "github",
+      "pacote": "github/github-mcp-server",
+      "versao": "v2.3.0",
+      "notas": "https://github.com/github/github-mcp-server/releases"
+    }
+  }
+}

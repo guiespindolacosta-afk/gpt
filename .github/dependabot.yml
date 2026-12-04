@@ -1,8 +1,10 @@
 # Uma vez por semana o Dependabot abre PRs de atualização:
 # - actions dos workflows: troca o commit fixado (e o comentário com a versão);
 # - dependências npm de compatibility-test e examples/agents-sdk-js.
-# O Python fica de fora: sem uv.lock versionado, não há o que o Dependabot atualizar
-# (o pyproject só usa limites mínimos). O CI roda nesses PRs; o merge é do Guilherme.
+# - requirements.txt de estudos/codex/scripts e estudos/antigravity-revisao.
+# O pyproject fica de fora: sem uv.lock versionado, não há o que o Dependabot atualizar
+# (ele só usa limites mínimos). O CI roda nesses PRs; o merge é do Guilherme.
+# CLIs dos agentes e servidores MCP: veja verificar-conexoes.yml.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -27,6 +29,21 @@ updates:
       interval: weekly
     groups:
       npm:
+        patterns:
+          - "*"
+    commit-message:
+      prefix: "deps"
+
+  # requirements.txt isolados: o validador das skills do Codex (PyYAML, fixado) e o
+  # estudo do agente de revisão com Gemini/Antigravity (limites mínimos).
+  - package-ecosystem: pip
+    directories:
+      - /estudos/codex/scripts
+      - /estudos/antigravity-revisao
+    schedule:
+      interval: weekly
+    groups:
+      pip:
         patterns:
           - "*"
     commit-message:
