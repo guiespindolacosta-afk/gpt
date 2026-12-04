@@ -51,5 +51,5 @@ packages = ["gpt_oss"] # copy the whole Python package tree
 [tool.uv]
 # opentelemetry-api 1.46.0 (04/12/2026) mudou a assinatura de get_logger e quebra
 # a telemetria do FastAPI 0.165 (TypeError em toda requisição). Remova quando o
-# FastAPI for compatível.
+# FastAPI for compatível; o workflow verificar-travas.yml avisa toda segunda-feira.
 constraint-dependencies = ["opentelemetry-api<1.46"]

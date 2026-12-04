@@ -1,7 +1,8 @@
-# Mantém as ações dos workflows atualizadas. Uma vez por semana o Dependabot abre um PR
-# trocando o commit fixado (e o comentário com a versão) quando sai versão nova, por
-# exemplo as versões do checkout e do setup-python que rodam em Node 24.
-# O CI roda nesses PRs; o merge continua sendo do Guilherme.
+# Uma vez por semana o Dependabot abre PRs de atualização:
+# - actions dos workflows: troca o commit fixado (e o comentário com a versão);
+# - dependências npm de compatibility-test e examples/agents-sdk-js.
+# O Python fica de fora: sem uv.lock versionado, não há o que o Dependabot atualizar
+# (o pyproject só usa limites mínimos). O CI roda nesses PRs; o merge é do Guilherme.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -14,3 +15,19 @@ updates:
           - "*"
     commit-message:
       prefix: "ci"
+
+  # Projetos JavaScript de exemplo e de teste de compatibilidade. O override do tar
+  # nos dois package.json continua valendo; o workflow verificar-travas.yml avisa
+  # quando ele puder sair.
+  - package-ecosystem: npm
+    directories:
+      - /compatibility-test
+      - /examples/agents-sdk-js
+    schedule:
+      interval: weekly
+    groups:
+      npm:
+        patterns:
+          - "*"
+    commit-message:
+      prefix: "deps"
