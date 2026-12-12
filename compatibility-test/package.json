@@ -1,7 +1,7 @@
 {
   "type": "module",
   "dependencies": {
-    "@openai/agents": "^0.22.0",
+    "@openai/agents": "^0.23.2",
     "ajv": "^8.20.0",
     "listr2": "^11.4.1",
     "tsx": "^4.20.3"
